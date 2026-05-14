@@ -476,6 +476,46 @@ Jai has no direct equivalent to Zig's `@This()` method pattern or `p.set(...)`
 method-call style in the introductory material. Pass pointers explicitly, as in
 `set_point(*p, ...)`.
 
+### Using declarations.
+
+`using` imports members of a struct, enum, or named import into the current scope.
+Inside a struct, it exposes nested fields without changing the underlying data
+layout.
+
+```jai
+#import "Basic";
+
+Vector3 :: struct {
+    x, y, z: float;
+}
+
+Transform :: struct {
+    using position: Vector3;
+    scale := 1.0;
+}
+
+move :: (using t: *Transform, dx, dy, dz: float) {
+    x += dx;
+    y += dy;
+    z += dz;
+}
+
+main :: () {
+    t: Transform;
+
+    t.x = 10;          // Same storage as t.position.x.
+    t.position.y = 20;
+
+    move(*t, 1, 2, 3);
+    print("position: %, %, %\n", t.x, t.y, t.z);
+}
+```
+
+The `using` parameter in `move` brings `t`'s members into the procedure body, but
+the call still passes `*t` explicitly. This is name lookup convenience, not a
+class system; conflicting imported names are compile-time errors unless managed
+with forms such as `using,except(...)` or `using,only(...)`.
+
 ### Tuples.
 
 ```jai
