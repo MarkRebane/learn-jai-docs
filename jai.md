@@ -415,194 +415,166 @@ patterns. Use normal `if`/`else if` branches for ranges and other predicates.
 
 ### Structures.
 
-```zig
+```jai
 // Structure containing a single value.
-const Full = struct {
-    number: u16,
-};
+Full :: struct {
+    number: u16;
+}
 
-// Packed structure, with guaranteed in-memory layout.
-const Divided = packed struct {
-    half1: u8,
-    quarter3: u4,
-    quarter4: u4,
-};
+// Structs are stored in declared member order. Padding and alignment can be
+// controlled with directives such as #no_padding when needed for binary layout.
+No_Padding :: struct {
+    a: u8;
+    b: u16;
+} #no_padding
 
-// Point is a constant representing a structure containing two u32, "x" and "y".
+// Point is a constant representing a structure containing two u32s, "x" and "y".
 // "x" has a default value, which wasn't possible in C.
-const Point = struct {
-    x: u32 = 1, // default value
-    y: u32,
-};
+Point :: struct {
+    x: u32 = 1; // default value
+    y: u32;
+}
 
 // Variable "p" is a new Point, with x = 1 (default value) and y = 2.
-var p = Point{ .y = 2 };
+p := Point.{y = 2};
 
 // Fields are accessed as usual with the dot notation: variable.field.
-print("p.x: {}\n", .{p.x}); // 1
-print("p.y: {}\n", .{p.y}); // 2
+print("p.x: %\n", p.x); // 1
+print("p.y: %\n", p.y); // 2
 
 
-// A structure can also contain public constants and functions.
-const Point = struct {
-    pub const some_constant = 30;
+// Struct literals can name fields, omit fields that should keep defaults,
+// or omit the type when the target type is already known.
+p = .{x = 10, y = 30};
 
-    x: u32,
-    y: u32,
+// Procedures that operate on a struct are ordinary procedures.
+set_point :: (point: *Point, x: u32, y: u32) {
+    point.x = x;
+    point.y = y;
+}
 
-    // This function "init" creates a Point and returns it.
-    pub fn init() Point {
-        return Point{ .x = 0, .y = 0 };
+set_point(*p, 10, 30);
+print("p.x: %\n", p.x); // 10
+print("p.y: %\n", p.y); // 30
+
+// A struct can contain declarations, including constant procedures, but these
+// are names in the struct's scope, not methods with an implicit self.
+Thing :: struct {
+    x: float;
+
+    describe_type :: () {
+        print("x has type %\n", type_of(x));
     }
-};
+}
 
-
-// How to access a structure public constant.
-// The value isn't accessed from an "instance" of the structure, but from the
-// constant representing the structure definition (Point).
-print("constant: {}\n", .{Point.some_constant});
-
-// Having an "init" function is rather idiomatic in the standard library.
-// More on that later.
-var p = Point.init();
-print("p.x: {}\n", .{p.x}); // p.x = 0
-print("p.y: {}\n", .{p.y}); // p.y = 0
-
-
-// Structures often have functions to modify their state, similar to
-// object-oriented programming.
-const Point = struct {
-    const Self = @This(); // Refers to its own type (later called "Point").
-
-    x: u32,
-    y: u32,
-
-    // Take a look at the signature. First argument is of type *Self: "self" is
-    // a pointer on the instance of the structure.
-    // This allows the same "dot" notation as in OOP, like "instance.set(x,y)".
-    // See the following example.
-    pub fn set(self: *Self, x: u32, y: u32) void {
-        self.x = x;
-        self.y = y;
-    }
-
-    // Again, look at the signature. First argument is of type Self (not *Self),
-    // this isn't a pointer. In this case, "self" refers to the instance of the
-    // structure, but can't be modified.
-    pub fn getx(self: Self) u32 {
-        return self.x;
-    }
-
-    // PS: two previous functions may be somewhat useless.
-    //     Attributes can be changed directly, no need for accessor functions.
-    //     It was just an example.
-};
-
-// Let's use the previous structure.
-var p = Point{ .x = 0, .y = 0 }; // "p" variable is a Point.
-
-p.set(10, 30); // x and y attributes of "p" are modified via the "set" function.
-print("p.x: {}\n", .{p.x}); // 10
-print("p.y: {}\n", .{p.y}); // 30
-
-// In C:
-//   1. We would have written something like: point_set(p, 10, 30).
-//   2. Since all functions are in the same namespace, it would have been
-//      very cumbersome to create functions with different names for different
-//      structures. Many long names, painful to read.
-//
-// In Zig, structures provide namespaces for their own functions.
-// Different structures can have the same names for their functions,
-// which brings clarity.
+Thing.describe_type();
 ```
+
+Jai has no direct equivalent to Zig's `@This()` method pattern or `p.set(...)`
+method-call style in the introductory material. Pass pointers explicitly, as in
+`set_point(*p, ...)`.
 
 ### Tuples.
 
-```zig
-// A tuple is a list of elements, possibly of different types.
+```jai
+// Jai does not have tuples. Use multiple return values or a named struct.
 
-const foo = .{ "hello", true, 42 };
-// foo.len == 3
+foo :: () -> string, bool, int {
+    return "hello", true, 42;
+}
+
+text, ok, number := foo();
 ```
+
+There is no direct Jai equivalent to Zig's anonymous tuple literal `.{ ... }`.
 
 ### Enumerations.
 
-```zig
-const Type = enum { ok, not_ok };
+```jai
+Type :: enum { OK; NOT_OK; }
 
-const CardinalDirections = enum { North, South, East, West };
-const direction: CardinalDirections = .North;
-const x = switch (direction) {
-    // shorthand for CardinalDirections.North
-    .North => true,
-    else => false
-};
+Cardinal_Direction :: enum {
+    NORTH;
+    SOUTH;
+    EAST;
+    WEST;
+}
 
-// Switch statements need exhaustiveness.
-// WARNING: won't compile. East and West are missing.
-const x = switch (direction) {
-    .North => true,
-    .South => true,
-};
+direction: Cardinal_Direction = .NORTH;
+x := ifx direction == .NORTH then true else false;
 
-// This compiles without errors, since it exhaustively lists all possible values
-const x = switch (direction) {
-    .North => true,
-    .South => true,
-    .East,          // Its value is the same as the following pattern: false.
-    .West => false,
-};
+// The if-case form can be marked #complete to ask for enum coverage checking.
+if #complete direction == {
+    case .NORTH; print("north\n");
+    case .SOUTH; print("south\n");
+    case .EAST;  print("east\n");
+    case .WEST;  print("west\n");
+    case;        print("corrupt enum value\n");
+}
 
-
-// Enumerations are like structures: they can have functions.
+// Enum values can also have explicit integer representations.
+Fruit :: enum u32 #specified {
+    BANANA :: 1;
+    APPLE  :: 2;
+    KIWI   :: 4;
+}
 ```
+
+An enum declaration creates a data scope for enum constants. It is not a class;
+keep behavior in ordinary procedures unless there is a specific reason to put a
+constant declaration inside the enum scope.
 
 ### Unions.
 
-```zig
-const Bar = union {
-    boolean: bool,
-    int: i16,
-    float: f32,
-};
+```jai
+Bar :: union {
+    boolean: bool;
+    int: s16;
+    float: float32;
+}
 
-// Both syntaxes are equivalent.
-const foo = Bar{ .int = 42 };
-const foo: Bar = .{ .int = 42 };
+foo: Bar;
+foo.int = 42;
 
-// Unions, like enumerations and structures, can have functions.
+print("foo.int: %\n", foo.int);
 ```
+
+As in C, an untagged union overlays storage for its fields. It is up to your code
+to know which field is currently meaningful.
 
 ### Tagged unions.
 
-```zig
-// Unions can be declared with an enum tag type, allowing them to be used in
-// switch expressions.
-
-const MaybeEnum = enum {
-    success,
-    failure,
-};
-
-const Maybe = union(MaybeEnum) {
-    success: u8,
-    failure: []const u8,
-};
-
-// First value: success!
-const yay = Maybe{ .success = 42 };
-switch (yay) {
-    .success => |value|     std.log.info("success: {}", .{value}),
-    .failure => |err_msg|   std.log.info("failure: {}", .{err_msg}),
+```jai
+Maybe_Tag :: enum u8 {
+    SUCCESS :: 0;
+    FAILURE :: 1;
 }
 
-// Second value: failure! :(
-const nay = Maybe{ .failure = "I was too lazy" };
-switch (nay) {
-    .success => |value|     std.log.info("success: {}", .{value}),
-    .failure => |err_msg|   std.log.info("failure: {}", .{err_msg}),
+Maybe :: union tag: Maybe_Tag {
+    .SUCCESS ,, value: u8;
+    .FAILURE ,, message: string;
 }
+
+yay: Maybe;
+yay.tag = .SUCCESS;
+yay.value = 42;
+
+if yay.tag == {
+    case .SUCCESS;
+        print("success: %\n", yay.value);
+
+    case .FAILURE;
+        print("failure: %\n", yay.message);
+}
+
+nay: Maybe;
+nay.tag = .FAILURE;
+nay.message = "I was too lazy";
 ```
+
+Jai tagged unions currently expose the tag and fields directly. The current
+changelog notes that tag-to-field binding syntax such as `,,` is evolving and
+does not provide Zig-style unwrap semantics.
 
 ### Defer and errdefer.
 
