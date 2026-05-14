@@ -578,198 +578,113 @@ does not provide Zig-style unwrap semantics.
 
 ### Defer and errdefer.
 
-```zig
+```jai
 // Make sure that an action (single instruction or block of code) is executed
 // before the end of the scope (function, block of code).
-// Even on error, that action will be executed.
 // Useful for memory allocations, and resource management in general.
 
-pub fn main() void {
+main :: () {
     // Should be executed at the end of the function.
-    defer print("third!\n", .{});
+    defer print("third!\n");
 
     {
         // Last element of its scope: will be executed right away.
-        defer print("first!\n", .{});
+        defer print("first!\n");
     }
 
-    print("second!\n", .{});
+    print("second!\n");
 }
 
-fn hello_world() void {
-    defer print("end of function\n", .{}); // after "hello world!"
+hello_world :: () {
+    defer print("end of function\n"); // after "hello world!"
 
-    print("hello world!\n", .{});
+    print("hello world!\n");
 }
 
-// errdefer executes the instruction (or block of code) only on error.
-fn second_hello_world() !void {
-    errdefer print("2. something went wrong!\n", .{}); // if "foo" fails.
-    defer    print("1. second hello world\n", .{});    // executed after "foo"
-
-    try foo();
-}
 // Defer statements can be seen as stacked: first one is executed last.
 ```
 
+Jai's introductory material uses `defer`, but does not show a direct equivalent
+to Zig's `errdefer`. Pair cleanup with explicit status/error handling when needed.
+
 ### Memory allocators.
-Memory isn't managed directly in the standard library, instead an "allocator" is asked every time an operation on memory is required.
-Thus, the standard library lets developers handle memory as they need, through structures called "allocators", handling all memory operations.
+Memory is explicit in Jai. Common allocation helpers call `context.allocator`,
+so callers can temporarily swap allocation policy without changing every API.
 
 **NOTE**: the choice of the allocator isn't in the scope of this document.
 A whole book could be written about it.
-However, here are some examples, to get an idea of what you can expect:
-
-- `page_allocator`.
-  Allocate a whole page of memory each time we ask for some memory.
-  Very simple, very dumb, very wasteful.
-- `GeneralPurposeAllocator`.
-  Get some memory first and manage some buckets of memory in order to
-  reduce the number of allocations.
-  A bit complex. Can be combined with other allocators.
-  Can detect leaks and provide useful information to find them.
-- `FixedBufferAllocator`.
-  Use a fixed buffer to get its memory, don't ask memory to the kernel.
-  Very simple, limited and wasteful (can't deallocate), but very fast.
-- `ArenaAllocator`.
-  Allow to free all allocated memory at once.
-  To use in combinations with another allocator.
-  Very simple way of avoiding leaks.
+The standard library exposes allocator procedures and data through `Allocator`.
 
 A first example.
 
-```zig
-// "!void" means the function doesn't return any value except for errors.
-// In this case we try to allocate memory, and this may fail.
-fn foo() !void {
-    // In this example we use a page allocator.
-    var allocator = std.heap.page_allocator;
+```jai
+#import "Basic";
 
-    // "list" is an ArrayList of 8-bit unsigned integers.
-    // An ArrayList is a contiguous, growable list of elements in memory.
-    var list = try ArrayList(u8).initAllocated(allocator);
-    defer list.deinit(); // Free the memory at the end of the scope. Can't leak.
-    // "defer" allows to express memory release right after its allocation,
-    // regardless of the complexity of the function (loops, conditions, etc.).
+foo :: () {
+    // A resizable array is contiguous and grows through its allocator.
+    list: [..] u8;
+    defer free(list.data); // Free the backing memory at the end of the scope.
 
-    list.add(5); // Some memory is allocated here, with the provided allocator.
+    array_add(*list, 5);
 
-    for (list.items) |item| {
-        std.debug.print("item: {}\n", .{item});
+    for item: list {
+        print("item: %\n", item);
     }
 }
 ```
 
 ### Memory allocation combined with error management and defer.
 
-```zig
-fn some_memory_allocation_example() !void {
-    // Memory allocation may fail, so we "try" to allocate the memory and
-    // in case there is an error, the current function returns it.
-    var buf = try page_allocator.alloc(u8, 10);
+```jai
+some_memory_allocation_example :: () -> bool {
+    // alloc returns null if memory cannot be allocated.
+    buf := cast(*u8) alloc(10);
+    if !buf return false;
+
     // Defer memory release right after the allocation.
-    // Will happen even if an error occurs.
-    defer page_allocator.free(buf);
+    defer free(buf);
 
     // Second allocation.
-    // In case of a failure, the first allocation is correctly released.
-    var buf2 = try page_allocator.alloc(u8, 10);
-    defer page_allocator.free(buf2);
+    // In case of failure, the first allocation is correctly released.
+    buf2 := cast(*u8) alloc(10);
+    if !buf2 return false;
+    defer free(buf2);
 
-    // In case of failure, both previous allocations are correctly deallocated.
-    try foo();
-    try bar();
+    foo();
+    bar();
 
-    // ...
+    return true;
 }
 ```
 
 ### Memory allocators: a taste of the standard library.
 
-```zig
-// Allocators: 4 main functions to know
-//   single_value = create (type)
-//   destroy (single_value)
-//   slice = alloc (type, size)
-//   free (slice)
+```jai
+// Allocate one typed value and free it later.
+thing := New(Thing);
+defer free(thing);
 
-// Page Allocator
-fn page_allocator_fn() !void {
-    var slice = try std.heap.page_allocator.alloc(u8, 3);
-    defer std.heap.page_allocator.free(slice);
+// Resizable arrays store their allocator and use it when they grow.
+heap_array: [..] int;
+defer free(heap_array.data);
+for 1..3 array_add(*heap_array, it);
 
-    // playing_with_a_slice(slice);
-}
+// Temporary storage is exposed as the allocator `temp`.
+// It is useful for short-lived data that will be bulk-reset later.
+temp_array: [..] int;
+temp_array.allocator = temp;
+for 1..3 array_add(*temp_array, it);
 
-// GeneralPurposeAllocator
-fn general_purpose_allocator_fn() !void {
-    // GeneralPurposeAllocator has to be configured.
-    // In this case, we want to track down memory leaks.
-    const config = .{.safety = true};
-    var gpa = std.heap.GeneralPurposeAllocator(config){};
-    defer _ = gpa.deinit();
-
-    const allocator = gpa.allocator();
-
-    var slice = try allocator.alloc(u8, 3);
-    defer allocator.free(slice);
-
-    // playing_with_a_slice(slice);
-}
-
-// FixedBufferAllocator
-fn fixed_buffer_allocator_fn() !void {
-    var buffer = [_]u8{0} ** 1000; // array of 1000 u8, all initialized at zero.
-    var fba  = std.heap.FixedBufferAllocator.init(buffer[0..]);
-    // Side note: buffer[0..] is a way to create a slice from an array.
-    //            Since the function takes a slice and not an array, this makes
-    //            the type system happy.
-
-    var allocator = fba.allocator();
-
-    var slice = try allocator.alloc(u8, 3);
-    // No need for "free", memory cannot be freed with a fixed buffer allocator.
-    // defer allocator.free(slice);
-
-    // playing_with_a_slice(slice);
-}
-
-// ArenaAllocator
-fn arena_allocator_fn() !void {
-    // Reminder: arena doesn't allocate memory, it uses an inner allocator.
-    // In this case, we combine the arena allocator with the page allocator.
-    var arena = std.heap.arena_allocator.init(std.heap.page_allocator);
-    defer arena.deinit(); // end of function = all allocations are freed.
-
-    var allocator = arena.allocator();
-
-    const slice = try allocator.alloc(u8, 3);
-    // No need for "free", memory will be freed anyway.
-
-    // playing_with_a_slice(slice);
-}
-
-
-// Combining the general purpose and arena allocators. Both are very useful,
-// and their combinations should be in everyone's favorite cookbook.
-fn gpa_arena_allocator_fn() !void {
-    const config = .{.safety = true};
-    var gpa = std.heap.GeneralPurposeAllocator(config){};
-    defer _ = gpa.deinit();
-
-    const gpa_allocator = gpa.allocator();
-
-    var arena = arena_allocator.init(gpa_allocator);
-    defer arena.deinit();
-
-    const allocator = arena.allocator();
-
-    var slice = try allocator.alloc(u8, 3);
-    defer allocator.free(slice);
-
-    // playing_with_a_slice(slice);
+// The ,, call-site syntax temporarily changes context for one call.
+make_temp_string :: (name: string) -> string {
+    return sprint("hello, %", name,, allocator = temp);
 }
 ```
+
+Jai's allocator vocabulary does not map one-for-one to Zig's
+`page_allocator`, `GeneralPurposeAllocator`, `FixedBufferAllocator`, and
+`ArenaAllocator` examples. The central mechanism is the current `Context`,
+especially `context.allocator`, plus ordinary allocator values such as `temp`.
 
 ### Comptime.
 
