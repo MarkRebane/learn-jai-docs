@@ -30,9 +30,8 @@ recommended.
 /* Multi-line comment. */
 ```
 
-Jai does not have a direct equivalent to Zig's `//!` and `///` documentation
-comments in the introductory examples. Use normal comments unless your project
-has a documentation-generation convention.
+The introductory examples use normal comments. Documentation-generation
+conventions are project-specific.
 
 ### Hello world.
 
@@ -87,10 +86,9 @@ a = cast(u8) b; // Runtime error if b is out of range.
 a = cast,no_check(u8) b;
 ```
 
-Jai does not have direct equivalents to Zig's arbitrary-width integer type syntax
-like `u10`, wrapping operators like `+%`, or saturating operators like `+|` in
-the introductory material. Express those policies explicitly or use checked and
-unchecked casts as appropriate.
+For arithmetic policies such as wrapping, saturation, or unchecked truncation,
+write the policy explicitly or use the relevant library helper. Numeric casts are
+checked unless you request otherwise.
 
 ### Type variants.
 
@@ -165,9 +163,6 @@ i := 20;
 // value := some_integers[i]; // Runtime bounds-check failure.
 ```
 
-Jai array access does not use Zig's `try`; a failed bounds check is a runtime
-error unless the relevant checks are disabled for the build or code region.
-
 ### Multidimensional arrays.
 
 ```jai
@@ -236,14 +231,14 @@ pointer.* = 2;
 print("x is now %\n", x);
 ```
 
-Jai pointer syntax differs from C and Zig: `*T` is the pointer type, `*value`
-takes an address, and `pointer.*` dereferences. Null pointers are allowed and
-cast to false in conditionals.
+Jai pointer syntax is uniform: `*T` is the pointer type, `*value` takes an
+address, and `pointer.*` dereferences. Null pointers are allowed and cast to
+false in conditionals.
 
 ### Optional values.
 
 ```jai
-// Jai does not have Zig-style ?T optionals for arbitrary values.
+// Jai does not have built-in optional syntax for arbitrary values.
 // For pointer-like optional data, use a nullable pointer.
 
 Thing :: struct {
@@ -266,14 +261,14 @@ value, found := maybe_number(true);
 if found print("value: %\n", value);
 ```
 
-There is no direct Jai syntax equivalent to Zig's `?u32` or `if (x) |value|`
-unwrap form in the introductory material.
+For non-pointer values, model presence explicitly with a status flag, enum, or
+project-specific result type.
 
 ### Errors.
 
 ```jai
-// Jai does not have Zig-style error sets or Error!T unions.
-// A common Jai style is to return a status enum alongside the value.
+// Error handling is ordinary control flow.
+// A common style is to return a status enum alongside the value.
 
 Status :: enum {
     SUCCESS;
@@ -300,9 +295,9 @@ handle_status :: () {
 }
 ```
 
-There is no direct Jai equivalent to Zig's `try`, `catch`, `anyerror`, or
-`Error!T` syntax in the introductory material. Use explicit return values,
-status enums, nullable pointers, assertions, or project-specific error handling.
+Use explicit return values, status enums, nullable pointers, assertions, or
+project-specific error handling. The language keeps these choices visible in the
+procedure signature and call-site control flow.
 
 ### Control flow.
 
@@ -377,8 +372,9 @@ for value: items {
 }
 ```
 
-Jai does not use Zig's `orelse`, optional-capture `if`, `while (...) : (...)`,
-or `for ... else` expression forms in the introductory material.
+Keep control flow explicit: use `if`/`else`, `ifx` for expression selection,
+named loops for nested `break` and `continue`, and procedures when a block should
+produce a larger value.
 
 ### Named loops.
 
@@ -401,10 +397,8 @@ while loop := i < 10 {
 }
 ```
 
-Jai's introductory material does not show a direct equivalent to Zig's arbitrary
-statement labels, labeled block expressions, or labeled `for ... else` values.
-Use named loops for nested `break` and `continue`, or use `ifx`/procedures for
-value-producing control flow.
+Named loops cover the common nested-loop control-flow case. For value-producing
+control flow, use `ifx` for small expressions or a procedure for larger logic.
 
 ### If-case.
 
@@ -509,9 +503,8 @@ Thing :: struct {
 Thing.describe_type();
 ```
 
-Jai has no direct equivalent to Zig's `@This()` method pattern or `p.set(...)`
-method-call style in the introductory material. Pass pointers explicitly, as in
-`set_point(*p, ...)`.
+Procedures that operate on a value pass that value explicitly. There is no
+implicit `self` parameter in a call such as `set_point(*p, ...)`.
 
 ### Using declarations.
 
@@ -565,7 +558,7 @@ foo :: () -> string, bool, int {
 text, ok, number := foo();
 ```
 
-There is no direct Jai equivalent to Zig's anonymous tuple literal `.{ ... }`.
+For ad-hoc grouping, return multiple values or define a small named struct.
 
 ### Enumerations.
 
@@ -653,7 +646,7 @@ nay.message = "I was too lazy";
 
 Jai tagged unions currently expose the tag and fields directly. The current
 changelog notes that tag-to-field binding syntax such as `,,` is evolving and
-does not provide Zig-style unwrap semantics.
+does not provide automatic unwrap semantics.
 
 ### Defer and errdefer.
 
@@ -683,8 +676,8 @@ hello_world :: () {
 // Defer statements can be seen as stacked: first one is executed last.
 ```
 
-Jai's introductory material uses `defer`, but does not show a direct equivalent
-to Zig's `errdefer`. Pair cleanup with explicit status/error handling when needed.
+For cleanup that depends on success or failure, pair `defer` with explicit
+status/error handling.
 
 ### Implicit Context.
 
@@ -798,16 +791,15 @@ make_temp_string :: (name: string) -> string {
 }
 ```
 
-Jai's allocator vocabulary does not map one-for-one to Zig's
-`page_allocator`, `GeneralPurposeAllocator`, `FixedBufferAllocator`, and
-`ArenaAllocator` examples. The central mechanism is the current `Context`,
-especially `context.allocator`, plus ordinary allocator values such as `temp`.
+Jai's allocator vocabulary is centered on the current `Context`, especially
+`context.allocator`, plus ordinary allocator values such as `temp`. Data
+structures that outlive the current call usually store the allocator they used.
 
 ### Comptime.
 
 ```jai
 // Jai uses compile-time values, polymorphic parameters, and #run instead of a
-// text preprocessor or Zig-style `comptime` parameters.
+// text preprocessor or a separate compile-time-parameter keyword.
 
 max :: (a: $T, b: T) -> T {
     return ifx a > b then a else b;
@@ -952,9 +944,8 @@ main :: () {
 }
 ```
 
-The introductory Jai material does not show a direct equivalent to Zig's
-`test "name" { ... }` blocks or `zig test`. Use asserts, test procedures, or a
-build/metaprogram workspace that compiles and runs test code.
+Testing is ordinary Jai code in the introductory material: use asserts, test
+procedures, or a build/metaprogram workspace that compiles and runs test code.
 
 ### Build workspaces.
 
