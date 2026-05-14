@@ -989,6 +989,40 @@ T :: type_of(3.0);
 }
 ```
 
+### Parameterized modules.
+
+A module can declare import-time parameters in the first file loaded for that
+module. Those parameters become constants inside the module, so they can control
+`#if` blocks and other compile-time choices.
+
+```jai
+// In Rendering.jai, before other loaded files in the module:
+#module_parameters(VERBOSE := false);
+
+#import "Basic";
+
+render :: () {
+    print("rendering\n");
+
+    #if VERBOSE {
+        print("extra render diagnostics\n");
+    }
+}
+
+// In the importing program:
+Rendering       :: #import "Rendering";
+Verbose_Render :: #import "Rendering"(VERBOSE=true);
+
+main :: () {
+    Rendering.render();
+    Verbose_Render.render();
+}
+```
+
+Imports with different parameter lists instantiate separate module instances,
+with separate procedures, types, and global storage. Imports with identical
+parameter lists are deduplicated.
+
 ### A few "not yourself in the foot" measures in the Jai language.
 
 - Module scopes and imports reduce accidental name conflicts.
