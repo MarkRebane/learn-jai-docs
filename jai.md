@@ -762,6 +762,44 @@ array_add(*list.items, 10);
 There is no separate `comptime` keyword in these examples. Jai uses constant
 declarations, `$` polymorphic parameters, `#run`, `#if`, and related directives.
 
+### Auto-baked value parameters.
+
+Putting `$` before a parameter's type solves a compile-time type variable, as in
+`x: $T`. Putting `$` before the parameter name instead bakes the value itself
+into the generated procedure. A `$count` argument must be known at compile time;
+`$$count` accepts either a constant or a runtime value.
+
+```jai
+#import "Basic";
+
+make_filled :: ($count: int, value: u8) -> [count] u8 {
+    result: [count] u8;
+    for * result it.* = value;
+    return result;
+}
+
+describe_count :: ($$count: int) {
+    #if is_constant(count) {
+        print("constant count: %\n", count);
+    } else {
+        print("runtime count: %\n", count);
+    }
+}
+
+main :: () {
+    bytes := make_filled(4, 0xAA); // `bytes` has type [4] u8.
+    print("bytes.count = %, first byte = %\n", bytes.count, bytes[0]);
+
+    n := 3;
+    describe_count(3); // Specialized for the constant value 3.
+    describe_count(n); // Uses the non-constant version.
+}
+```
+
+Because baked values are constants inside the procedure body, they can appear in
+types and `#if` conditions. A `$$` parameter is useful when a fast constant path
+and a general runtime path should share the same call syntax.
+
 ### Conditional compilation.
 
 ```jai
