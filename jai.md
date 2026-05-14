@@ -1044,16 +1044,16 @@ Imports with different parameter lists instantiate separate module instances,
 with separate procedures, types, and global storage. Imports with identical
 parameter lists are deduplicated.
 
-### A few "not yourself in the foot" measures in the Jai language.
+### Safety checks and guardrails.
 
-- Module scopes and imports reduce accidental name conflicts.
-- Declarations are statically typed, and omitted values get default initialization.
+- Module scopes and named imports reduce accidental name conflicts.
+- Declarations are statically typed, and omitted values are default-initialized.
 - Numeric casts are explicit and checked unless `cast,no_check` is requested.
-- Array, array-view, string, and cast bounds checks catch many mistakes in debug-style builds.
+- Arrays, array views, strings, and casts are bounds-checked in checking builds.
 - Arrays and strings carry `count`, avoiding many raw pointer-plus-length bugs.
-- Pointers are explicit, nullable, and truth-testable, with `*value` and `pointer.*` syntax kept distinct.
-- `#if`, `#assert`, `is_constant`, `type_of`, and `size_of` let you move many checks to compile time.
-- Build logic and metaprograms are written in Jai, so the compiler can typecheck your build code too.
+- Pointers are explicit and nullable, with `*value` and `pointer.*` kept distinct.
+- `#if`, `#assert`, `is_constant`, `type_of`, and `size_of` move many checks to compile time.
+- Build logic and metaprograms are Jai code, so the compiler can typecheck them too.
 
 ## Further Reading
 
