@@ -234,246 +234,184 @@ unwrap form in the introductory material.
 
 ### Errors.
 
-```zig
-// Zig provides an unified way to express errors.
+```jai
+// Jai does not have Zig-style error sets or Error!T unions.
+// A common Jai style is to return a status enum alongside the value.
 
-// Errors are defined in error enumerations, example:
-const Error = error {
-    WatchingAnyNetflixTVShow,
-    BeOnTwitter,
-};
-
-// Normal enumerations are expressed the same way, but with "enum" keyword.
-const SuccessStory = enum {
-    DoingSport,
-    ReadABook,
-};
-
-
-// Error union (!).
-// Either the value "mylife" is an an error or a normal value.
-var mylife: Error!SuccessStory = Error.BeOnTwitter;
-// mylife is an error. Sad.
-
-mylife = SuccessStory.ReadABook;
-// Now mylife is an enum.
-
-
-// Zig ships with many pre-defined errors. Example:
-const value: anyerror!u32 = error.Broken;
-
-
-// Handling errors.
-
-// Some error examples.
-const Error = error {
-    UnExpected,
-    Authentication,
-};
-
-// "some_function" can either return an "Error" or an integer.
-fn some_function() Error!u8 {
-    return Error.UnExpected; // It returns an error.
+Status :: enum {
+    SUCCESS;
+    UNEXPECTED;
+    AUTHENTICATION;
 }
 
-// Errors can be "catch" without intermediate variable.
-var value = some_function() catch |err| switch(err) {
-    Error.UnExpected     => return err,   // Returns the error.
-    Error.Authentication => unreachable,  // Not expected. Crashes the program.
-    else                 => unreachable,
-};
+some_function :: () -> value: u8, status := Status.SUCCESS {
+    return status = Status.UNEXPECTED;
+}
 
-// An error can be "catch" without giving it a name.
-const unwrapped = some_function() catch 1234; // "unwrapped" = 1234
+value, status := some_function();
+if status == {
+    case .SUCCESS;
+        print("value: %\n", value);
 
-// "try" is a very handy shortcut for "catch |err| return err".
-var value = try some_function();
-// If "some_function" fails, the current function stops and returns the error.
-// "value" can only have a valid value, the error already is handled with "try".
+    case .UNEXPECTED;
+        return;
+
+    case .AUTHENTICATION;
+        assert(false, "Authentication failure was not expected here.");
+}
 ```
+
+There is no direct Jai equivalent to Zig's `try`, `catch`, `anyerror`, or
+`Error!T` syntax in the introductory material. Use explicit return values,
+status enums, nullable pointers, assertions, or project-specific error handling.
 
 ### Control flow.
 
-```zig
+```jai
 // Conditional branching.
 
-if (condition) {
-    ...
-}
-else {
-    ...
-}
-
-// Ternary.
-var value = if (condition) x else y;
-
-// Shortcut for "if (x) x else 0"
-var value = x orelse 0;
-
-// If "a" is an optional, which may contain a value.
-if (a) |value| {
-    print("value: {}\n", .{value});
-}
-else {
-    print("'a' is null\n", .{});
+if condition {
+    // ...
+} else {
+    // ...
 }
 
-// Get a pointer on the value (if it exists).
-if (a) |*value| { value.* += 1; }
+// Expression-if, similar to C's ternary operator.
+value := ifx condition then x else y;
+
+// Pointers and many basic values can be tested for truthiness.
+if maybe_thing {
+    print("value: %\n", maybe_thing.value);
+} else {
+    print("maybe_thing is null\n");
+}
 
 
 // Loops.
 
 // Syntax examples:
-//   while (condition) statement
-//   while (condition) : (end-of-iteration-statement) statement
+//   while condition statement
 //
-//   for (iterable) statement
-//   for (iterable) |capture| statement
-//   for (iterable, iterable...) |capture, capture...| statement
-//   for (iterable) statement else statement
+//   for range statement
+//   for array statement
+//   for value, index: array statement
+//   for * array statement
 
-// Note: loops work the same way over arrays or slices.
+// Note: loops work over arrays, array views, strings, ranges, and more.
 
 // Simple "while" loop.
-while (i < 10) { i += 1; }
+i := 0;
+while i < 10 { i += 1; }
 
-// While loop with a "continue expression"
-// (expression executed as the last expression of the loop).
-while (i < 10) : (i += 1) { ... }
-// Same, with a more complex continue expression (block of code).
-while (i * j < 2000) : ({ i *= 2; j *= 3; }) { ... }
+// `defer` is often used for loop-end work that must also happen on continue.
+i = 0;
+while i < 10 {
+    defer i += 1;
+    if i & 1  continue;
+    print("even: %\n", i);
+}
 
 // Simple for loop over a range.
-for (0..10) |i| { sum += i; }
+// Jai ranges are inclusive: this visits 0 through 10.
+sum := 0;
+for i: 0..10 { sum += i; }
 
-// To iterate over a portion of a slice, reslice.
-for (items[0..1]) |value| { sum += value; }
-
-// Loop over every item of an array (or slice).
-for (items) |value| { sum += value; }
-
-// Iterate and get pointers on values instead of copies.
-for (&items) |*value| { value.* += 1; }
-
-// You can iterate multiple ranges.
-for (0..10, 10..20) |i, j| { sum += i * j; }
+// Loop over every item of an array or array view.
+items: [5] int = .[1, 2, 3, 4, 5];
+for value: items { sum += value; }
 
 // Iterate with an index.
-for (items, 0..) |value, i| { print("val[{}] = {}\n", .{i, value}); }
+for value, i: items { print("items[%] = %\n", i, value); }
 
-// Iterate with pointer and index.
-for (&items, 0..) |*value, i| { print("val[{}] = {}\n", .{i, value}); value.* += 1; }
+// Iterate with pointers to values when you want to modify the array.
+for * items { it.* += 1; }
+
+// Iterate backward.
+for < value: items { print("backward: %\n", value); }
 
 
 // Break and continue are supported.
-for (items) |value| {
-    if (value == 0)  { continue; }
-    if (value >= 10) { break;    }
+for value: items {
+    if value == 0  continue;
+    if value >= 10 break;
     // ...
 }
-
-// For loops can also be used as expressions.
-// Similar to while loops, when you break from a for loop,
-// the else branch is not evaluated.
-var sum: i32 = 0;
-// The "for" loop has to provide a value,
-// which will be the "else" value in this case.
-const result = for (items) |value| {
-    // Add "value" to "sum" if it's not "null", otherwise add 0
-    sum += value orelse 0;
-} else 0; // result == 0
-
-
-// To set "result" to the value of "sum",
-// break it out of the loop at the last iteration.
-const result = for (items, 1..) |value, i| {
-    sum += value orelse 0;
-
-    // Check if we are at the last iteration
-    if (i == items.len) {
-        // Break value out of the loop
-        break sum; // result == sum
-    }
-} else unreachable;
 ```
 
-### Labels.
+Jai does not use Zig's `orelse`, optional-capture `if`, `while (...) : (...)`,
+or `for ... else` expression forms in the introductory material.
 
-```zig
-// Labels are a way to name an instruction, a location in the code.
-// Labels can be used to "continue" or "break" in a nested loop.
-outer: for ([_]i32{ 1, 2, 3, 4, 5, 6, 7, 8 }) |_| {
-    for ([_]i32{ 1, 2, 3, 4, 5 }) |_| {
-        count += 1;
-        continue :outer; // "continue" for the first loop.
+### Named loops.
+
+```jai
+items := int.[1, 2, 3, 4, 5];
+
+// Named iterators can be used as break/continue targets in nested loops.
+for outer: items {
+    for inner: items {
+        if inner == 2 continue outer;
+        if outer + inner >= 7 break outer;
     }
-} // count = 8
-outer: for ([_]i32{ 1, 2, 3, 4, 5, 6, 7, 8 }) |_| {
-    for ([_]i32{ 1, 2, 3, 4, 5 }) |_| {
-        count += 1;
-        break :outer; // "break" for the first loop.
-    }
-} // count = 1
+}
 
-
-// Labels can also be used to return a value from a block.
-var y: i32 = 5;
-const x = blk: {
-    y += 1;
-    break :blk y; // Now "x" equals 6.
-};
-// Relevant in cases like "for else" expression (explained in the following).
-
-// For loops can be used as expressions.
-// When you break from a for loop, the else branch is not evaluated.
-// WARNING: counter-intuitive.
-//      The "for" loop will run, then the "else" block will run.
-//      The "else" keyword has to be followed by the value to give to "result".
-//      See later for another form.
-var sum: u8 = 0;
-const result = for (items) |value| {
-    sum += value;
-} else 8; // result = 8
-
-// In this case, the "else" keyword is followed by a value, too.
-// However, the syntax is different: it is labeled.
-// Instead of a value, there is a label followed by a block of code, which
-// allows to do stuff before returning the value (see the "break" invocation).
-const result = for (items) |value| { // First: loop.
-    sum += value;
-} else blk: {                        // Second: "else" block.
-    std.log.info("executed AFTER the loop!", .{});
-    break :blk sum; // The "sum" value will replace the label "blk".
-};
+// While loops can also be named by binding the condition.
+i := 0;
+while loop := i < 10 {
+    defer i += 1;
+    if i == 5 break loop;
+}
 ```
 
-### Switch.
+Jai's introductory material does not show a direct equivalent to Zig's arbitrary
+statement labels, labeled block expressions, or labeled `for ... else` values.
+Use named loops for nested `break` and `continue`, or use `ifx`/procedures for
+value-producing control flow.
 
-```zig
-// As a switch in C, but slightly more advanced.
+### If-case.
+
+```jai
+// Jai's switch-like form is an `if` with cases.
 // Syntax:
-//   switch (value) {
-//       pattern => expression,
-//       pattern => expression,
-//       else    => expression
-//   };
+//   if value == {
+//       case CONSTANT; statements
+//       case CONSTANT; statements
+//       case;          default_statements
+//   }
 
-// A switch only checking for simple values.
-var x = switch(value) {
-    Error.UnExpected     => return err,
-    Error.Authentication => unreachable,
-    else                 => unreachable,
-};
+status := Status.UNEXPECTED;
 
-// A slightly more advanced switch, accepting a range of values:
-const foo: i32 = 0;
-const bar = switch (foo) {
-    0                        => "zero",
-    1...std.math.maxInt(i32) => "positive",
-    else                     => "negative",
-};
+if status == {
+    case .SUCCESS;
+        print("success\n");
+
+    case .UNEXPECTED;
+        print("unexpected\n");
+
+    case .AUTHENTICATION;
+        print("authentication\n");
+
+    case;
+        print("unknown status\n");
+}
+
+// `#through` explicitly falls through to the next case.
+if status == {
+    case .SUCCESS;        #through;
+    case .UNEXPECTED;     print("non-auth status\n");
+    case .AUTHENTICATION; print("auth status\n");
+}
+
+// `#complete` asks the compiler to check that enum cases are covered.
+if #complete status == {
+    case .SUCCESS;
+    case .UNEXPECTED;
+    case .AUTHENTICATION;
+    case;
+}
 ```
+
+Jai's `if`/`case` form matches compile-time constants, not arbitrary range
+patterns. Use normal `if`/`else if` branches for ranges and other predicates.
 
 ### Structures.
 
