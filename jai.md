@@ -92,6 +92,43 @@ like `u10`, wrapping operators like `+%`, or saturating operators like `+|` in
 the introductory material. Express those policies explicitly or use checked and
 unchecked casts as appropriate.
 
+### Type variants.
+
+Jai can create new types over existing representations. `#type,distinct` keeps
+the representation but prevents accidental non-literal implicit casts, while
+`#type,isa` creates a one-way relationship to a base type.
+
+```jai
+#import "Basic";
+
+Handle       :: #type,distinct u32;
+Filename     :: #type,isa string;
+Fully_Pathed :: #type,isa Filename;
+
+open_file :: (name: Filename) {
+    print("opening %\n", name);
+}
+
+main :: () {
+    h: Handle = 1; // Integer literals can initialize the distinct type.
+
+    id: u32 = 42;
+    // h = id; // Error: non-literals do not implicitly cast to Handle.
+    h = cast(Handle) id;
+    print("handle %\n", h);
+
+    name := cast(Filename) "notes.txt";
+    path := cast(Fully_Pathed) "/tmp/notes.txt";
+
+    open_file(name);
+    open_file(path); // Fully_Pathed implicitly casts to Filename.
+}
+```
+
+Both forms are useful for stronger domain types without changing memory layout.
+Use `#type,distinct` when values should not mix accidentally; use `#type,isa`
+when a value should still pass to APIs expecting the base type.
+
 ### Arrays.
 
 ```jai
