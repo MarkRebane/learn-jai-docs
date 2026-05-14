@@ -609,6 +609,44 @@ hello_world :: () {
 Jai's introductory material uses `defer`, but does not show a direct equivalent
 to Zig's `errdefer`. Pair cleanup with explicit status/error handling when needed.
 
+### Implicit Context.
+
+Every Jai procedure normally receives an implicit `context`. The standard context
+contains conventions such as the current allocator, logger, assertion handler,
+temporary storage, and stack trace. Each thread has its own context, and programs
+can add their own fields with `#add_context`.
+
+```jai
+#import "Basic";
+
+#add_context trace_id: int = 0;
+
+do_work :: (label: string) {
+    print("[%] trace %\n", label, context.trace_id);
+
+    // `,,` temporarily changes Context only for this call.
+    text := sprint("%: temporary text", label,, allocator = temp);
+    print("%\n", text);
+}
+
+main :: () {
+    new_context := context;
+    new_context.trace_id = 100;
+
+    push_context new_context {
+        do_work("subtree"); // The whole subtree sees trace_id 100.
+    }
+
+    do_work("single call",, trace_id = 200); // Only this call sees 200.
+    do_work("normal");                      // Back to the surrounding Context.
+}
+```
+
+`push_context` is useful when an entire call subtree should use different
+conventions. The `,,` call-site syntax is the lightweight form for changing one
+or more context fields for a single call; an allocator value after `,,` is treated
+as `allocator = value`.
+
 ### Memory allocators.
 Memory is explicit in Jai. Common allocation helpers call `context.allocator`,
 so callers can temporarily swap allocation policy without changing every API.
