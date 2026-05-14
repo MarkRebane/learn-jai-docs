@@ -956,6 +956,46 @@ The introductory Jai material does not show a direct equivalent to Zig's
 `test "name" { ... }` blocks or `zig test`. Use asserts, test procedures, or a
 build/metaprogram workspace that compiles and runs test code.
 
+### Build workspaces.
+
+Jai build logic is usually Jai code that runs at compile time. A build program can
+create separate compiler workspaces, set their build options, and add source files
+or generated source strings.
+
+```jai
+#import "Basic";
+#import "Compiler";
+
+TARGET :: #string DONE
+main :: () {
+    print("hello from generated target\n");
+}
+
+#import "Basic";
+DONE
+
+build :: () {
+    w := compiler_create_workspace("Generated target");
+    if !w return;
+
+    options := get_build_options();
+    options.output_executable_name = "hello_generated";
+    set_build_options(options, w);
+
+    add_build_string(TARGET, w);
+
+    // This file is the build program; do not output an executable for it.
+    set_build_options_dc(.{do_output=false});
+}
+
+#run build();
+```
+
+Workspaces are separate compilation environments: target code does not share the
+build program's globals or imports. Larger build programs usually call
+`add_build_file` instead of `add_build_string`, and may create several workspaces
+for debug, release, library, or tool builds.
+
 ### Compiler directives and built-ins.
 
 Jai compiler directives usually start with `#`, while built-in queries such as
