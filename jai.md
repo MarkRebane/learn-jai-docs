@@ -757,27 +757,35 @@ some_memory_allocation_example :: () -> bool {
 }
 ```
 
-### Memory allocators: a taste of the standard library.
+### Allocator patterns.
 
 ```jai
-// Allocate one typed value and free it later.
-thing := New(Thing);
-defer free(thing);
+#import "Basic";
 
-// Resizable arrays store their allocator and use it when they grow.
-heap_array: [..] int;
-defer free(heap_array.data);
-for 1..3 array_add(*heap_array, it);
+Thing :: struct { value: int; }
 
-// Temporary storage is exposed as the allocator `temp`.
-// It is useful for short-lived data that will be bulk-reset later.
-temp_array: [..] int;
-temp_array.allocator = temp;
-for 1..3 array_add(*temp_array, it);
+allocator_patterns :: () {
+    // Allocate one typed value and free it later.
+    thing := New(Thing);
+    defer free(thing);
 
-// The ,, call-site syntax temporarily changes context for one call.
-make_temp_string :: (name: string) -> string {
-    return sprint("hello, %", name,, allocator = temp);
+    // Resizable arrays store their allocator and use it when they grow.
+    heap_array: [..] int;
+    defer free(heap_array.data);
+    for 1..3 array_add(*heap_array, it);
+
+    // Temporary storage is exposed as the allocator `temp`.
+    // It is useful for short-lived data that will be bulk-reset later.
+    temp_array: [..] int;
+    temp_array.allocator = temp;
+    for 1..3 array_add(*temp_array, it);
+
+    // The ,, call-site syntax temporarily changes context for one call.
+    make_temp_string :: (name: string) -> string {
+        return sprint("hello, %", name,, allocator = temp);
+    }
+
+    print("%\n", make_temp_string("Jai"));
 }
 ```
 
