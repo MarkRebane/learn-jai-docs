@@ -546,19 +546,23 @@ the call still passes `*t` explicitly. This is name lookup convenience, not a
 class system; conflicting imported names are compile-time errors unless managed
 with forms such as `using,except(...)` or `using,only(...)`.
 
-### Tuples.
+### Multiple return values.
 
 ```jai
-// Jai does not have tuples. Use multiple return values or a named struct.
+#import "Basic";
 
-foo :: () -> string, bool, int {
-    return "hello", true, 42;
+// Procedures can return several values.
+lookup_user :: (id: int) -> name: string, found: bool {
+    if id == 1 return "Ada", true;
+    return "", false;
 }
 
-text, ok, number := foo();
+name, found := lookup_user(1);
+if found print("user: %\n", name);
 ```
 
-For ad-hoc grouping, return multiple values or define a small named struct.
+Use multiple return values for short-lived results. If the grouped data needs to
+be stored, passed around, or named as a domain concept, define a small struct.
 
 ### Enumerations.
 
