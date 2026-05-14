@@ -983,36 +983,30 @@ build program's globals or imports. Larger build programs usually call
 `add_build_file` instead of `add_build_string`, and may create several workspaces
 for debug, release, library, or tool builds.
 
-### Compiler directives and built-ins.
+### Directives and built-in queries.
 
 Jai compiler directives usually start with `#`, while built-in queries such as
-`type_of`, `size_of`, `type_info`, and `is_constant` are ordinary-looking calls.
-Together they cover low-level and compile-time work such as:
-
-- compile-time errors, logging, verifications
-- type coercion and conversion, even in an unsafe way
-- alignment management
-- memory tricks (such as getting the byte offset of a field in a struct)
-- calling functions at compile-time
-- importing modules, files, directories, or strings
-- declaring foreign libraries and foreign procedures
-- atomic operations
-- etc.
-
-Example: enums can be converted explicitly with `cast`.
+`type_of`, `size_of`, `type_info`, and `is_constant` are used like ordinary calls.
+They work together for compile-time checks, conditional compilation, reflection,
+and low-level code.
 
 ```jai
-Value :: enum { ZERO; STUFF; BLAH; }
+#import "Basic";
 
-if cast(s64) Value.ZERO  == 0 { print("zero\n"); }
-if cast(s64) Value.STUFF == 1 { print("stuff\n"); }
-if cast(s64) Value.BLAH  == 2 { print("blah\n"); }
+Value :: enum { ZERO; STUFF; BLAH; }
 
 T :: type_of(3.0);
 #assert(size_of(T) == 4);
 
-#if is_constant(T) {
-    print("T is known at compile time.\n");
+main :: () {
+    print("T is %, size %\n", T, size_of(T));
+
+    value := cast(s64) Value.STUFF;
+    print("enum as integer: %\n", value);
+
+    #if is_constant(T) {
+        print("T is known at compile time.\n");
+    }
 }
 ```
 
