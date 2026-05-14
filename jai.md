@@ -945,26 +945,17 @@ create separate compiler workspaces, set their build options, and add source fil
 or generated source strings.
 
 ```jai
-#import "Basic";
 #import "Compiler";
 
-TARGET :: #string DONE
-main :: () {
-    print("hello from generated target\n");
-}
-
-#import "Basic";
-DONE
-
 build :: () {
-    w := compiler_create_workspace("Generated target");
+    w := compiler_create_workspace("Game");
     if !w return;
 
-    options := get_build_options();
-    options.output_executable_name = "hello_generated";
+    options := get_build_options(w);
+    options.output_executable_name = "game_debug";
     set_build_options(options, w);
 
-    add_build_string(TARGET, w);
+    add_build_file("src/main.jai", w);
 
     // This file is the build program; do not output an executable for it.
     set_build_options_dc(.{do_output=false});
@@ -975,8 +966,8 @@ build :: () {
 
 Workspaces are separate compilation environments: target code does not share the
 build program's globals or imports. Larger build programs usually call
-`add_build_file` instead of `add_build_string`, and may create several workspaces
-for debug, release, library, or tool builds.
+`add_build_file` for source files, `add_build_string` for generated source, and
+may create several workspaces for debug, release, library, or tool builds.
 
 ### Directives and built-in queries.
 
