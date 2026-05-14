@@ -715,12 +715,7 @@ as `allocator = value`.
 ### Memory allocators.
 Memory is explicit in Jai. Common allocation helpers call `context.allocator`,
 so callers can temporarily swap allocation policy without changing every API.
-
-**NOTE**: the choice of the allocator isn't in the scope of this document.
-A whole book could be written about it.
-The standard library exposes allocator procedures and data through `Allocator`.
-
-A first example.
+The standard library represents allocator state and behavior with `Allocator`.
 
 ```jai
 #import "Basic";
@@ -738,7 +733,7 @@ foo :: () {
 }
 ```
 
-### Memory allocation combined with error management and defer.
+### Allocation and cleanup.
 
 ```jai
 some_memory_allocation_example :: () -> bool {
