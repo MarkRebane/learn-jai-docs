@@ -688,136 +688,137 @@ especially `context.allocator`, plus ordinary allocator values such as `temp`.
 
 ### Comptime.
 
-```zig
-// Comptime is a way to avoid the pre-processor.
-// The idea is simple: run code at compilation.
+```jai
+// Jai uses compile-time values, polymorphic parameters, and #run instead of a
+// text preprocessor or Zig-style `comptime` parameters.
 
-inline fn max(comptime T: type, a: T, b: T) T {
-    return if (a > b) a else b;
+max :: (a: $T, b: T) -> T {
+    return ifx a > b then a else b;
 }
 
-var res = max(u64, 1, 2);
-var res = max(f32, 10.50, 32.19);
+res1 := max(cast(u64) 1, 2);
+res2 := max(10.50, 32.19);
 
-
-// Comptime: creating generic structures.
-
-fn List(comptime T: type) type {
-    return struct {
-        items: []T,
-
-        fn init()   ... { ... }
-        fn deinit() ... { ... }
-        fn do()     ... { ... }
-    };
+// Compile-time execution: #run runs a procedure while compiling and produces
+// a constant result.
+factorial :: (x: int) -> int {
+    if x <= 1 return 1;
+    return x * factorial(x - 1);
 }
 
-const MyList = List(u8);
+FACTORIAL_5 :: #run factorial(5);
 
+// Polymorphic structures take compile-time parameters.
+List :: struct (T: Type) {
+    items: [..] T;
+}
 
-// use
-var list = MyList{
-    .items = ... // memory allocation
-};
+My_List :: List(u8);
 
-list.items[0] = 10;
+list: My_List;
+array_add(*list.items, 10);
 ```
+
+There is no separate `comptime` keyword in these examples. Jai uses constant
+declarations, `$` polymorphic parameters, `#run`, `#if`, and related directives.
 
 ### Conditional compilation.
 
-```zig
-const available_os = enum { OpenBSD, Linux };
-const myos = available_os.OpenBSD;
+```jai
+Available_OS :: enum { OPENBSD; LINUX; }
+MY_OS :: Available_OS.OPENBSD;
 
 
-// The following switch is based on a constant value.
+// The following #if is based on a constant value.
 // This means that the only possible outcome is known at compile-time.
 // Thus, there is no need to build the rest of the possibilities.
-// Similar to the "#ifdef" in C, but without requiring a pre-processor.
-const string = switch (myos) {
-   .OpenBSD => "OpenBSD is awesome!",
-   .Linux => "Linux rocks!",
-};
+// Similar to #ifdef in C, but checked by Jai's parser and compiler.
+#if MY_OS == .OPENBSD {
+    message :: "OpenBSD is awesome!";
+} else #if MY_OS == .LINUX {
+    message :: "Linux rocks!";
+}
 
-// Also works in this case.
-const myprint = switch(myos) {
-    .OpenBSD => std.debug.print,
-    .Linux => std.log.info,
+print("%\n", message);
+
+// The compiler also defines OS for target-specific code.
+#if OS == .WINDOWS {
+    platform_message :: "Windows";
+} else #if OS == .LINUX || OS == .MACOS {
+    platform_message :: "Unix-like";
+} else {
+    platform_message :: "other";
 }
 ```
 
 ### Testing our functions.
 
-```zig
-const std = @import("std");
-const expect = std.testing.expect;
-
+```jai
 // Function to test.
-pub fn some_function() bool {
+some_function :: () -> bool {
     return true;
 }
 
-// This "test" block can be run with "zig test".
-// It will test the function at compile-time.
-test "returns true" {
-    expect(false == some_function());
+// A simple test is just code that asserts expected behavior.
+test_some_function :: () {
+    assert(some_function());
+}
+
+main :: () {
+    test_some_function();
 }
 ```
 
-### Compiler built-ins.
+The introductory Jai material does not show a direct equivalent to Zig's
+`test "name" { ... }` blocks or `zig test`. Use asserts, test procedures, or a
+build/metaprogram workspace that compiles and runs test code.
 
-The compiler has special functions called "built-ins", starting with an "@".
-There are more than a hundred built-ins, allowing very low-level stuff:
+### Compiler directives and built-ins.
+
+Jai compiler directives usually start with `#`, while built-in queries such as
+`type_of`, `size_of`, `type_info`, and `is_constant` are ordinary-looking calls.
+Together they cover low-level and compile-time work such as:
 
 - compile-time errors, logging, verifications
 - type coercion and conversion, even in an unsafe way
 - alignment management
 - memory tricks (such as getting the byte offset of a field in a struct)
 - calling functions at compile-time
-- including C headers to transparently call C functions
+- importing modules, files, directories, or strings
+- declaring foreign libraries and foreign procedures
 - atomic operations
-- embed files into the executable (@embedFile)
-- frame manipulations (for async functions, for example)
 - etc.
 
-Example: enums aren't integers, they have to be converted with a built-in.
+Example: enums can be converted explicitly with `cast`.
 
-```zig
-const Value = enum { zero, stuff, blah };
-if (@enumToInt(Value.zero)  == 0) { ... }
-if (@enumToInt(Value.stuff) == 1) { ... }
-if (@enumToInt(Value.blah)  == 2) { ... }
+```jai
+Value :: enum { ZERO; STUFF; BLAH; }
+
+if cast(s64) Value.ZERO  == 0 { print("zero\n"); }
+if cast(s64) Value.STUFF == 1 { print("stuff\n"); }
+if cast(s64) Value.BLAH  == 2 { print("blah\n"); }
+
+T :: type_of(3.0);
+#assert(size_of(T) == 4);
+
+#if is_constant(T) {
+    print("T is known at compile time.\n");
+}
 ```
 
-### A few "not yourself in the foot" measures in the Zig language.
+### A few "not yourself in the foot" measures in the Jai language.
 
-- Namespaces: name conflicts are easily avoided.
-  In practice, that means a unified API between different structures (data types).
-- Enumerations aren't integers. Comparing an enumeration to an integer requires a conversion.
-- Explicit casts, coercion exists but is limited.
-  Types are slightly more enforced than in C, just a taste:
-    Pointers aren't integers, explicit conversion is necessary.
-    You won't lose precision by accident, implicit coercions are only authorized in cases where no precision can be lost.
-    Unions cannot be reinterpreted (in a union with an integer and a float, one cannot take a value for another by accident).
-    Etc.
-- Removing most of the C undefined behaviors (UBs), and when the compiler encounters one, it stops.
-- Slice and Array structures are preferred to pointers.
-  Types enforced by the compiler are less prone to errors than pointer manipulations.
-- Numerical overflows produce an error, unless explicitly accepted using wrapping operators.
-- `try` and `catch` mechanism.
-  It's both handy, trivially implemented (simple error enumeration), and it takes almost no space nor computation time.
-- Unused variables are considered to be errors by the compiler.
-- Many pointer types exist in order to represent what is pointed to.
-  Example: is this a single value or an array, is the length known, etc.
-- Structures need a value for their attributes, and it is still possible to give an undefined value (stack garbage), but at least it is explicitly undefined.
+- Module scopes and imports reduce accidental name conflicts.
+- Declarations are statically typed, and omitted values get default initialization.
+- Numeric casts are explicit and checked unless `cast,no_check` is requested.
+- Array, array-view, string, and cast bounds checks catch many mistakes in debug-style builds.
+- Arrays and strings carry `count`, avoiding many raw pointer-plus-length bugs.
+- Pointers are explicit, nullable, and truth-testable, with `*value` and `pointer.*` syntax kept distinct.
+- `#if`, `#assert`, `is_constant`, `type_of`, and `size_of` let you move many checks to compile time.
+- Build logic and metaprograms are written in Jai, so the compiler can typecheck your build code too.
 
 ## Further Reading
 
-For a start, some concepts are presented on [zig.guide][zigguide].
-
-The [official website][zigdoc] provides the reference documentation of the language. The standard library [has its own documentation][zigstd].
-
-[ziglang]: https://ziglang.org
-[zigguide]: https://zig.guide/
-[zigdoc]: https://ziglang.org/documentation/
-[zigstd]: https://ziglang.org/documentation/master/std/
+Start with the installed Jai examples in `~/jai-beta/jai/how_to/README.txt` and
+read the numbered `how_to` files in order. The standard library source in
+`~/jai-beta/jai/modules/` is also intended to be read directly.
