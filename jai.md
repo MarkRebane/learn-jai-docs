@@ -248,16 +248,18 @@ some_function :: () -> value: u8, status := Status.SUCCESS {
     return status = Status.UNEXPECTED;
 }
 
-value, status := some_function();
-if status == {
-    case .SUCCESS;
-        print("value: %\n", value);
+handle_status :: () {
+    value, status := some_function();
+    if status == {
+        case .SUCCESS;
+            print("value: %\n", value);
 
-    case .UNEXPECTED;
-        return;
+        case .UNEXPECTED;
+            return;
 
-    case .AUTHENTICATION;
-        assert(false, "Authentication failure was not expected here.");
+        case .AUTHENTICATION;
+            assert(false, "Authentication failure was not expected here.");
+    }
 }
 ```
 
@@ -651,7 +653,7 @@ some_memory_allocation_example :: () -> bool {
     defer free(buf2);
 
     foo();
-    bar();
+    // ... more work can happen here ...
 
     return true;
 }
