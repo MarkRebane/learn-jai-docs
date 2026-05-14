@@ -829,6 +829,34 @@ print("%\n", message);
 }
 ```
 
+### Code insertion.
+
+`#insert` parses and inserts code that is available at compile time. The inserted
+code can come from a string, or from Jai syntax-tree data produced with `#code`
+and compiler APIs.
+
+```jai
+#import "Basic";
+
+make_times_two :: (name: string) -> string {
+    builder: String_Builder;
+    print_to_builder(*builder, "% *= 2;", name);
+    return builder_to_string(*builder);
+}
+
+main :: () {
+    score := 21;
+
+    #insert #run make_times_two("score");
+
+    print("score = %\n", score); // 42
+}
+```
+
+Here `#run` executes `make_times_two` while compiling. The returned string is then
+parsed, typechecked, and inserted into the current scope, so the generated code can
+refer to `score` just like hand-written code at that location.
+
 ### Testing our functions.
 
 ```jai
