@@ -1,105 +1,96 @@
 ---
-name: Zig
-filename: learnzig.zig
-contributors:
-    - ["Philippe Pittoli", "https://karchnu.fr/"]
+name: Jai
+filename: learnjai.jai
+contributors: []
 ---
 
-[Zig][ziglang] aims to be a replacement for the C programming language.
+Jai is a systems programming language designed for low-level programming,
+fast iteration, and extensive compile-time metaprogramming.
 
 **WARNING**: this document expects you to understand a few basic concepts in computer
 science, such as pointers, stack and heap memory, etc. Prior knowledge of C is
 recommended.
 
-## Quick overview: Zig compared to C
+## Quick overview: Jai compared to C
 
-- Syntax is mostly the same, with some improvements (less ambiguity).
-- Zig introduces namespaces.
-- `try` and `catch` mechanism, which is both convenient, efficient and optional.
-- Most of the C undefined behaviors (UBs) are fixed.
-- Compared to C, raw pointers are safer to use and less likely to be needed.
-  - The type system distinguishes between a pointer to a single value, or multiple values, etc.
-  - Slices are preferred, which is a structure with a pointer and a runtime known size, which characterizes most uses of pointers in the first place.
-- Some arbitrary language limitations are removed. For example, enumerations, structures and unions can have functions.
-- Simple access to SIMD operations (basic math on vectors).
-- Zig provides both low-level features of C and the one provided through compiler extensions.
-  For example: packed structures.
-- An extensive standard library, including data structures and algorithms.
-- Cross-compilation capability is provided by default, without any dependency.
-  Different libc are provided to ease the process.
-  Cross-compilation works from, and to, any operating system and architecture.
+- Jai keeps direct control over memory layout, pointers, and allocation.
+- Declarations use `name : type = value;`; the type or value can often be inferred.
+- `::` declares constants and is commonly used for procedures and compile-time values.
+- Arrays, array views, and strings carry counts, reducing many manual pointer-plus-length patterns.
+- The type system is static and explicit; numeric casts are checked unless you ask otherwise.
+- Compile-time execution, reflection, and code generation are central parts of the language.
+- Modules are imported with compiler directives such as `#import "Basic";`.
+- Build logic is usually written in Jai too, using workspaces and compiler messages.
 
-## Zig language
+## Jai language
 
-```zig
-//! Top-level documentation.
-
-/// Documentation comment.
-
+```jai
 // Simple comment.
+
+/* Multi-line comment. */
 ```
+
+Jai does not have a direct equivalent to Zig's `//!` and `///` documentation
+comments in the introductory examples. Use normal comments unless your project
+has a documentation-generation convention.
 
 ### Hello world.
 
-```zig
-// Import standard library, reachable through the "std" constant.
-const std = @import("std");
-
-// "info" now refers to the "std.log.info" function.
-const info = std.log.info;
+```jai
+// Import Basic, which provides print and many everyday utilities.
+#import "Basic";
 
 // Usual hello world.
-// syntax: [pub] fn <function-name>(<arguments>) <return-type> { <body> }
-pub fn main() void {
-    // Contrary to C functions, Zig functions have a fixed number of arguments.
-    // In C: "printf" takes any number of arguments.
-    // In Zig: std.log.info takes a format and a list of elements to print.
-    info("hello world", .{});  // .{} is an empty anonymous tuple.
+// syntax: name :: (<arguments>) -> <return-type> { <body> }
+// `main` returns void here, so the return type is omitted.
+main :: () {
+    print("hello world\n");
 }
 ```
 
 ### Booleans, integers and float.
 
-```zig
+```jai
 // Booleans.
-// Keywords are preferred to operators for boolean operations.
-print("{}\n{}\n{}\n", .{
-    true and false,
-    true or false,
-    !true,
-});
+x: bool = true;
+y := false;       // Inferred as bool.
+
+print("%\n%\n%\n", x && y, x || y, !x);
 
 // Integers.
-const one_plus_one: i32 = 1 + 1;
-print("1 + 1 = {}\n", .{one_plus_one}); // 2
+one_plus_one: s32 = 1 + 1;
+print("1 + 1 = %\n", one_plus_one); // 2
 
 // Floats.
-const seven_div_three: f32 = 7.0 / 3.0;
-print("7.0 / 3.0 = {}\n", .{seven_div_three}); // 2.33333325e+00
+seven_div_three: float32 = 7.0 / 3.0;
+print("7.0 / 3.0 = %\n", seven_div_three); // 2.33333325
 
-// Integers have arbitrary value lengths.
-var myvar: u10 = 5; // 10-bit unsigned integer
-// Useful for example to read network packets, or complex binary formats.
+// Integer types are named by size: u8, u16, u32, u64 and s8, s16, s32, s64.
+byte: u8 = 5;
+my_int: int = 7; // `int` is an alias for s64.
 
 // Number representation is greatly improved compared to C.
-const one_billion = 1_000_000_000;         // Decimal.
-const binary_mask = 0b1_1111_1111;         // Binary. Ex: network mask.
-const permissions = 0o7_5_5;               // Octal.  Ex: Unix permissions.
-const big_address = 0xFF80_0000_0000_0000; // Hex.    Ex: IPv6 address.
+one_billion := 1_000_000_000;         // Decimal; inferred as s64.
+binary_mask := 0b1_1111_1111;         // Binary. Ex: network mask.
+big_address := 0xFF80_0000_0000_0000; // Hex.    Ex: IPv6 address.
 
+// Jai has no octal literal syntax; write Unix-style permission masks in decimal
+// or hexadecimal instead.
+permissions := 0x1ED; // 0755 octal.
 
-// Overflow operators: tell the compiler when it's okay to overflow.
-var i: u8 = 0;  // "i" is an unsigned 8-bit integer
-i  -= 1;        // runtime overflow error (unsigned value always are positive)
-i -%= 1;        // okay (wrapping operator), i == 255
+// Numeric casts are checked by default.
+a: u8  = 10;
+b: u16 = 300;
+a = cast(u8) b; // Runtime error if b is out of range.
 
-// Saturation operators: values will stick to their lower and upper bounds.
-var i: u8 = 200;   // "i" is an unsigned 8-bit integer (values: from 0 to 255)
-i  +| 100 == 255   // u8: won't go higher than 255
-i  -| 300 == 0     // unsigned, won't go lower than 0
-i  *| 2   == 255   // u8: won't go higher than 255
-i <<| 8   == 255   // u8: won't go higher than 255
+// Use `cast,no_check` only when you intentionally want truncation.
+a = cast,no_check(u8) b;
 ```
+
+Jai does not have direct equivalents to Zig's arbitrary-width integer type syntax
+like `u10`, wrapping operators like `+%`, or saturating operators like `+|` in
+the introductory material. Express those policies explicitly or use checked and
+unchecked casts as appropriate.
 
 ### Arrays.
 
