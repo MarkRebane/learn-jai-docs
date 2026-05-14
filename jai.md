@@ -795,12 +795,13 @@ Jai's allocator vocabulary is centered on the current `Context`, especially
 `context.allocator`, plus ordinary allocator values such as `temp`. Data
 structures that outlive the current call usually store the allocator they used.
 
-### Comptime.
+### Compile-time execution.
 
 ```jai
-// Jai uses compile-time values, polymorphic parameters, and #run instead of a
-// text preprocessor or a separate compile-time-parameter keyword.
+#import "Basic";
 
+// `$T` declares a compile-time type variable. Each concrete call bakes a
+// procedure specialized for the solved type.
 max :: (a: $T, b: T) -> T {
     return ifx a > b then a else b;
 }
@@ -808,16 +809,15 @@ max :: (a: $T, b: T) -> T {
 res1 := max(cast(u64) 1, 2);
 res2 := max(10.50, 32.19);
 
-// Compile-time execution: #run runs a procedure while compiling and produces
-// a constant result.
 factorial :: (x: int) -> int {
     if x <= 1 return 1;
     return x * factorial(x - 1);
 }
 
+// `#run` runs this procedure while compiling and stores the result as a constant.
 FACTORIAL_5 :: #run factorial(5);
 
-// Polymorphic structures take compile-time parameters.
+// Structs can take compile-time parameters too.
 List :: struct (T: Type) {
     items: [..] T;
 }
@@ -828,8 +828,9 @@ list: My_List;
 array_add(*list.items, 10);
 ```
 
-There is no separate `comptime` keyword in these examples. Jai uses constant
-declarations, `$` polymorphic parameters, `#run`, `#if`, and related directives.
+Compile-time work is still Jai code: constants use `::`, polymorphic parameters
+use `$`, and `#run` executes code during compilation. Related directives such as
+`#if` let generated specializations keep only the branches they need.
 
 ### Auto-baked value parameters.
 
