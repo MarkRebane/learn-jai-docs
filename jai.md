@@ -94,68 +94,59 @@ unchecked casts as appropriate.
 
 ### Arrays.
 
-```zig
-// An array is a well-defined structure with a length attribute (len).
+```jai
+// An array has a compile-time element count and stores elements inline.
 
-// 5-byte array with undefined content (stack garbage).
-var array1: [5]u8 = undefined;
+// 5-byte array with default-initialized content.
+array1: [5] u8;
 
 // 5-byte array with defined content.
-var array2 = [_]u8{ 1, 2, 3, 4, 5 };
-// [_] means the compiler knows the length at compile-time.
+array2: [5] u8 = .[1, 2, 3, 4, 5];
 
-// 1000-byte array with defined content (0).
-var array3 = [_]u8{0} ** 1000;
+// 1000-byte array with default-initialized content.
+array3: [1000] u8;
 
-// Another 1000-byte array with defined content.
-// The content is provided by the "foo" function, called at compile-time and
-// allows complex initializations.
-var array4 = [_]u8{foo()} ** 1000;
-
-// In any case, array.len gives the length of the array,
-// array1.len and array2.len produce 5, array3.len and array4.len produce 1000.
+// In Jai, array.count gives the length of the array.
+// array1.count and array2.count produce 5; array3.count produces 1000.
 
 
 // Modifying and accessing arrays content.
 
-// Array of 10 32-bit undefined integers.
-var some_integers: [10]i32 = undefined;
+// Array of 10 32-bit integers.
+some_integers: [10] s32;
 
 some_integers[0] = 30; // first element of the array is now 30
 
-var x = some_integers[0]; // "x" now equals to 30, its type is inferred.
-var y = some_integers[1]; // Second element of the array isn't defined.
-                          // "y" got a stack garbage value (no runtime error).
+x := some_integers[0]; // "x" now equals 30, its type is inferred.
+y := some_integers[1]; // "y" is 0 because declarations are default-initialized.
 
-// Array of 10 32-bit undefined integers.
-var some_integers: [10]i32 = undefined;
+// If the index is known at compile time, out-of-bounds indexing is a compile error.
+// z := some_integers[20];
 
-var z = some_integers[20]; // index > array size, compilation error.
-
-// At runtime, we loop over the elements of "some_integers" with an index.
-// Index i = 20, then we try:
-try some_integers[i]; // Runtime error 'index out of bounds'.
-                      // "try" keyword is necessary when accessing an array with
-                      // an index, since there is a potential runtime error.
-                      // More on that later.
+// Runtime indexes are bounds-checked too.
+i := 20;
+// value := some_integers[i]; // Runtime bounds-check failure.
 ```
+
+Jai array access does not use Zig's `try`; a failed bounds check is a runtime
+error unless the relevant checks are disabled for the build or code region.
 
 ### Multidimensional arrays.
 
-```zig
-const mat4x4 = [4][4]f32{
-    .{ 1, 0, 0, 0 },
-    .{ 0, 1, 0, 1 },
-    .{ 0, 0, 1, 0 },
-    .{ 0, 0, 0, 1 },
-};
+```jai
+mat4x4: [4] [4] float32 = .[
+    .[1, 0, 0, 0],
+    .[0, 1, 0, 1],
+    .[0, 0, 1, 0],
+    .[0, 0, 0, 1],
+];
 
 // Access the 2D array then the inner array through indexes.
-try expect(mat4x4[1][1] == 1.0);
+assert(mat4x4[1][1] == 1.0);
 
 // Here we iterate with for loops.
-for (mat4x4, 0..) |row, row_index| {
-    for (row, 0..) |cell, column_index| {
+for row, row_index: mat4x4 {
+    for cell, column_index: row {
         // ...
     }
 }
@@ -163,66 +154,83 @@ for (mat4x4, 0..) |row, row_index| {
 
 ### Strings.
 
-```zig
+```jai
 // Simple string constant.
-const greetings = "hello";
-// ... which is equivalent to:
-const greetings: *const [5:0]u8 = "hello";
-// In words: "greetings" is a constant value, a pointer on a constant array of 5
-// elements (8-bit unsigned integers), with an extra '0' at the end.
-// The extra "0" is called a "sentinel value".
+greetings := "hello";
 
-print("string: {s}\n", .{greetings});
+print("string: %\n", greetings);
 
-// This represents rather faithfully C strings. Although, Zig strings are
-// structures, no need for "strlen" to compute their size.
-// greetings.len == 5
+// A Jai string is an array view of u8: it has a count and a data pointer.
+// greetings.count == 5
+// type_of(greetings[0]) == u8
 ```
+
+Jai strings are not C strings and are not modeled as sentinel-terminated array
+pointers. String literals are zero-terminated for C interop, but the `string`
+value itself is a counted view.
 
 ### Slices.
 
-```zig
-// A slice is a pointer and a size, an array without compile-time known size.
-// Slices have runtime out-of-band verifications.
+```jai
+// Jai calls this an array view: a count plus a data pointer.
+// It is written as [] T.
 
-const array = [_]u8{1,2,3,4,5};     // [_] = array with compile-time known size.
-const slice = array[0..array.len];  // "slice" represents the whole array.
-                                    // slice[10] gives a runtime error.
+array: [5] u8 = .[1, 2, 3, 4, 5];
+view: [] u8 = array; // Arrays automatically convert to array views.
+
+print("view.count is %\n", view.count);
+// view[10] gives a runtime bounds-check failure.
 ```
 
 ### Pointers.
 
-```zig
-// Pointer on a value can be created with "&".
-const x: i32 = 1;
-const pointer: *i32 = &x;  // "pointer" is a pointer on the i32 var "x".
-print("1 = {}, {}\n", .{x, pointer});
+```jai
+// A pointer to a value can be created with unary `*`.
+x: s32 = 1;
+pointer: *s32 = *x;  // "pointer" points at x.
+print("x = %, pointer = %\n", x, pointer);
 
 // Pointer values are accessed and modified with ".*".
-if (pointer.* == 1) {
-    print("x value == {}\n", .{pointer.*});
+if pointer.* == 1 {
+    print("x value == %\n", pointer.*);
 }
 
-// ".?" is a shortcut for "orelse unreachable".
-const foo = pointer.?; // Get the pointed value, otherwise crash.
+pointer.* = 2;
+print("x is now %\n", x);
 ```
 
-### Optional values (?\<type\>).
+Jai pointer syntax differs from C and Zig: `*T` is the pointer type, `*value`
+takes an address, and `pointer.*` dereferences. Null pointers are allowed and
+cast to false in conditionals.
 
-```zig
-// An optional is a value than can be of any type or null.
+### Optional values.
 
-// Example: "optional_value" can either be "null" or an unsigned 32-bit integer.
-var optional_value: ?u32 = null; // optional_value == null
-optional_value = 42;             // optional_value != null
+```jai
+// Jai does not have Zig-style ?T optionals for arbitrary values.
+// For pointer-like optional data, use a nullable pointer.
 
-// "some_function" returns ?u32
-var x = some_function();
-if (x) |value| {
-    // In case "some_function" returned a value.
-    // Do something with 'value'.
+Thing :: struct {
+    value: u32;
 }
+
+maybe_thing: *Thing = null;
+if maybe_thing {
+    print("value: %\n", maybe_thing.value);
+}
+
+// For non-pointer values, return an explicit success flag, status enum,
+// or another value that represents the presence of data.
+maybe_number :: (ok: bool) -> value: u32, found: bool {
+    if ok return 42, true;
+    return 0, false;
+}
+
+value, found := maybe_number(true);
+if found print("value: %\n", value);
 ```
+
+There is no direct Jai syntax equivalent to Zig's `?u32` or `if (x) |value|`
+unwrap form in the introductory material.
 
 ### Errors.
 
