@@ -652,36 +652,27 @@ Jai tagged unions currently expose the tag and fields directly. The current
 changelog notes that tag-to-field binding syntax such as `,,` is evolving and
 does not provide automatic unwrap semantics.
 
-### Defer and errdefer.
+### Defer.
 
 ```jai
-// Make sure that an action (single instruction or block of code) is executed
-// before the end of the scope (function, block of code).
-// Useful for memory allocations, and resource management in general.
+#import "Basic";
 
 main :: () {
-    // Should be executed at the end of the function.
-    defer print("third!\n");
+    // Deferred statements run when their scope exits, in reverse order.
+    defer print("leaving main\n");
 
     {
-        // Last element of its scope: will be executed right away.
-        defer print("first!\n");
+        defer print("leaving inner scope\n");
+        print("inside inner scope\n");
     }
 
-    print("second!\n");
+    print("back in main\n");
 }
-
-hello_world :: () {
-    defer print("end of function\n"); // after "hello world!"
-
-    print("hello world!\n");
-}
-
-// Defer statements can be seen as stacked: first one is executed last.
 ```
 
-For cleanup that depends on success or failure, pair `defer` with explicit
-status/error handling.
+Use `defer` close to resource acquisition, such as after `alloc`, `New`, opening
+a file, or pushing temporary state. For cleanup that depends on success or
+failure, pair `defer` with explicit status/error handling.
 
 ### Implicit Context.
 
