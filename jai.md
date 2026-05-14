@@ -235,23 +235,22 @@ Jai pointer syntax is uniform: `*T` is the pointer type, `*value` takes an
 address, and `pointer.*` dereferences. Null pointers are allowed and cast to
 false in conditionals.
 
-### Optional values.
+### Nullable pointers and result flags.
 
 ```jai
-// Jai does not have built-in optional syntax for arbitrary values.
-// For pointer-like optional data, use a nullable pointer.
+#import "Basic";
 
 Thing :: struct {
     value: u32;
 }
 
+// Use a nullable pointer when absence means "no object".
 maybe_thing: *Thing = null;
 if maybe_thing {
     print("value: %\n", maybe_thing.value);
 }
 
-// For non-pointer values, return an explicit success flag, status enum,
-// or another value that represents the presence of data.
+// For value results, return the value plus an explicit success flag.
 maybe_number :: (ok: bool) -> value: u32, found: bool {
     if ok return 42, true;
     return 0, false;
@@ -261,8 +260,9 @@ value, found := maybe_number(true);
 if found print("value: %\n", value);
 ```
 
-For non-pointer values, model presence explicitly with a status flag, enum, or
-project-specific result type.
+For non-pointer values, model presence with a status flag, enum, or
+project-specific result type. This keeps the success path and failure path visible
+at the call site.
 
 ### Errors.
 
