@@ -201,10 +201,10 @@ Jai strings are not C strings and are not modeled as sentinel-terminated array
 pointers. String literals are zero-terminated for C interop, but the `string`
 value itself is a counted view.
 
-### Slices.
+### Array views.
 
 ```jai
-// Jai calls this an array view: a count plus a data pointer.
+// An array view is a count plus a data pointer.
 // It is written as [] T.
 
 array: [5] u8 = .[1, 2, 3, 4, 5];
