@@ -720,7 +720,7 @@ The standard library represents allocator state and behavior with `Allocator`.
 ```jai
 #import "Basic";
 
-foo :: () {
+show_resizable_array :: () {
     // A resizable array is contiguous and grows through its allocator.
     list: [..] u8;
     defer free(list.data); // Free the backing memory at the end of the scope.
@@ -736,7 +736,7 @@ foo :: () {
 ### Allocation and cleanup.
 
 ```jai
-some_memory_allocation_example :: () -> bool {
+allocate_two_buffers :: () -> bool {
     // alloc returns null if memory cannot be allocated.
     buf := cast(*u8) alloc(10);
     if !buf return false;
@@ -750,8 +750,7 @@ some_memory_allocation_example :: () -> bool {
     if !buf2 return false;
     defer free(buf2);
 
-    foo();
-    // ... more work can happen here ...
+    // ... use buf and buf2 here ...
 
     return true;
 }
