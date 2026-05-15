@@ -606,16 +606,18 @@ constant declaration inside the enum scope.
 ### Unions.
 
 ```jai
-Bar :: union {
+#import "Basic";
+
+Value_Storage :: union {
     boolean: bool;
-    int: s16;
-    float: float32;
+    integer: s16;
+    real: float32;
 }
 
-foo: Bar;
-foo.int = 42;
+storage: Value_Storage;
+storage.integer = 42;
 
-print("foo.int: %\n", foo.int);
+print("storage.integer: %\n", storage.integer);
 ```
 
 As in C, an untagged union overlays storage for its fields. It is up to your code
