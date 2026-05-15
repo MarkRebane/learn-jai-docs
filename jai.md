@@ -47,7 +47,7 @@ main :: () {
 }
 ```
 
-### Booleans, integers and float.
+### Booleans, integers, and floats.
 
 ```jai
 // Booleans.
