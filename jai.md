@@ -924,26 +924,27 @@ Here `#run` executes `make_times_two` while compiling. The returned string is th
 parsed, typechecked, and inserted into the current scope, so the generated code can
 refer to `score` just like hand-written code at that location.
 
-### Testing our functions.
+### Testing with assert.
 
 ```jai
-// Function to test.
-some_function :: () -> bool {
-    return true;
+#import "Basic";
+
+is_even :: (x: int) -> bool {
+    return (x & 1) == 0;
 }
 
-// A simple test is just code that asserts expected behavior.
-test_some_function :: () {
-    assert(some_function());
+test_is_even :: () {
+    assert(is_even(2));
+    assert(!is_even(3));
 }
 
 main :: () {
-    test_some_function();
+    test_is_even();
 }
 ```
 
-Testing is ordinary Jai code in the introductory material: use asserts, test
-procedures, or a build/metaprogram workspace that compiles and runs test code.
+Testing is ordinary Jai code: use small procedures plus `assert`, or a
+build/metaprogram workspace that compiles and runs larger test code.
 
 ### Build workspaces.
 
