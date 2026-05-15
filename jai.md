@@ -624,36 +624,31 @@ to know which field is currently meaningful.
 ### Tagged unions.
 
 ```jai
-Maybe_Tag :: enum u8 {
-    SUCCESS :: 0;
-    FAILURE :: 1;
+#import "Basic";
+
+Load_Result_Tag :: enum u8 {
+    DATA;
+    ERROR;
 }
 
-Maybe :: union tag: Maybe_Tag {
-    .SUCCESS ,, value: u8;
-    .FAILURE ,, message: string;
+Load_Result :: union tag: Load_Result_Tag {
+    .DATA  ,, bytes: [] u8;
+    .ERROR ,, message: string;
 }
 
-yay: Maybe;
-yay.tag = .SUCCESS;
-yay.value = 42;
+result: Load_Result;
+result.tag = .ERROR;
+result.message = "file not found";
 
-if yay.tag == {
-    case .SUCCESS;
-        print("success: %\n", yay.value);
-
-    case .FAILURE;
-        print("failure: %\n", yay.message);
+if result.tag == {
+    case .DATA;  print("bytes: %\n", result.bytes.count);
+    case .ERROR; print("error: %\n", result.message);
 }
-
-nay: Maybe;
-nay.tag = .FAILURE;
-nay.message = "I was too lazy";
 ```
 
-Jai tagged unions currently expose the tag and fields directly. The current
-changelog notes that tag-to-field binding syntax such as `,,` is evolving and
-does not provide automatic unwrap semantics.
+Jai tagged unions expose the tag and fields directly. In this syntax, `,,`
+associates a tag value with a field; code still switches on the tag explicitly
+before reading the corresponding field.
 
 ### Defer.
 
