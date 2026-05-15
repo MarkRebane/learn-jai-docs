@@ -267,30 +267,33 @@ at the call site.
 ### Errors.
 
 ```jai
+#import "Basic";
+
 // Error handling is ordinary control flow.
 // A common style is to return a status enum alongside the value.
 
-Status :: enum {
-    SUCCESS;
-    UNEXPECTED;
-    AUTHENTICATION;
+Read_Status :: enum {
+    OK;
+    NOT_FOUND;
+    PERMISSION_DENIED;
 }
 
-some_function :: () -> value: u8, status := Status.SUCCESS {
-    return status = Status.UNEXPECTED;
+read_byte :: (path: string) -> value: u8, status: Read_Status {
+    if path.count == 0 return 0, .NOT_FOUND;
+    return 42, .OK;
 }
 
-handle_status :: () {
-    value, status := some_function();
+handle_read :: () {
+    value, status := read_byte("config.bin");
     if status == {
-        case .SUCCESS;
+        case .OK;
             print("value: %\n", value);
 
-        case .UNEXPECTED;
+        case .NOT_FOUND;
             return;
 
-        case .AUTHENTICATION;
-            assert(false, "Authentication failure was not expected here.");
+        case .PERMISSION_DENIED;
+            assert(false, "permission denied");
     }
 }
 ```
