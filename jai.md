@@ -458,12 +458,8 @@ Full :: struct {
     number: u16;
 }
 
-// Structs are stored in declared member order. Padding and alignment can be
-// controlled with directives such as #no_padding when needed for binary layout.
-No_Padding :: struct {
-    a: u8;
-    b: u16;
-} #no_padding
+// Structs are stored in declared member order. Field order and alignment
+// determine any padding, so binary layouts should be arranged deliberately.
 
 // Point is a constant representing a structure containing two u32s, "x" and "y".
 // "x" has a default value, which wasn't possible in C.
