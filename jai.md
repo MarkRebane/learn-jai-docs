@@ -820,8 +820,10 @@ List :: struct (T: Type) {
 
 My_List :: List(u8);
 
-list: My_List;
-array_add(*list.items, 10);
+main :: () {
+    list: My_List;
+    array_add(*list.items, 10);
+}
 ```
 
 Compile-time work is still Jai code: constants use `::`, polymorphic parameters
