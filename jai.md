@@ -724,7 +724,7 @@ The standard library represents allocator state and behavior with `Allocator`.
 show_resizable_array :: () {
     // A resizable array is contiguous and grows through its allocator.
     list: [..] u8;
-    defer free(list.data); // Free the backing memory at the end of the scope.
+    defer array_free(list); // Free using the allocator stored on the array.
 
     array_add(*list, 5);
 
@@ -771,7 +771,7 @@ allocator_patterns :: () {
 
     // Resizable arrays store their allocator and use it when they grow.
     heap_array: [..] int;
-    defer free(heap_array.data);
+    defer array_free(heap_array);
     for 1..3 array_add(*heap_array, it);
 
     // Temporary storage is exposed as the allocator `temp`.
