@@ -567,7 +567,7 @@ be stored, passed around, or named as a domain concept, define a small struct.
 ### Enumerations.
 
 ```jai
-Type :: enum { OK; NOT_OK; }
+Simple_Status :: enum { OK; NOT_OK; }
 
 Cardinal_Direction :: enum {
     NORTH;
