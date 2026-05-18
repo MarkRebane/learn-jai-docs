@@ -453,6 +453,8 @@ patterns. Use normal `if`/`else if` branches for ranges and other predicates.
 ### Structures.
 
 ```jai
+#import "Basic";
+
 // Structure containing a single value.
 Full :: struct {
     number: u16;
