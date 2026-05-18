@@ -1037,7 +1037,8 @@ main :: () {
 
 Imports with different parameter lists instantiate separate module instances,
 with separate procedures, types, and global storage. Imports with identical
-parameter lists are deduplicated.
+parameter lists are deduplicated; reordered names or explicitly passing a value
+that matches a default still count as different parameter lists.
 
 ### Safety checks and guardrails.
 
