@@ -871,6 +871,8 @@ and a general runtime path should share the same call syntax.
 ### Conditional compilation.
 
 ```jai
+#import "Basic";
+
 Available_OS :: enum { OPENBSD; LINUX; }
 MY_OS :: Available_OS.OPENBSD;
 
@@ -884,8 +886,9 @@ MY_OS :: Available_OS.OPENBSD;
 } else #if MY_OS == .LINUX {
     message :: "Linux rocks!";
 }
-
-print("%\n", message);
+main :: () {
+    print("%\n", message);
+}
 
 // The compiler also defines OS for target-specific code.
 #if OS == .WINDOWS {
