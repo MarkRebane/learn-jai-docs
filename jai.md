@@ -616,10 +616,12 @@ Value_Storage :: union {
     real: float32;
 }
 
-storage: Value_Storage;
-storage.integer = 42;
+main :: () {
+    storage: Value_Storage;
+    storage.integer = 42;
 
-print("storage.integer: %\n", storage.integer);
+    print("storage.integer: %\n", storage.integer);
+}
 ```
 
 As in C, an untagged union overlays storage for its fields. It is up to your code
