@@ -158,7 +158,7 @@ y := some_integers[1]; // "y" is 0 because declarations are default-initialized.
 // If the index is known at compile time, out-of-bounds indexing is a compile error.
 // z := some_integers[20];
 
-// Runtime indexes are bounds-checked too.
+// Runtime indexes are bounds-checked in checking builds too.
 i := 20;
 // value := some_integers[i]; // Runtime bounds-check failure.
 ```
