@@ -944,8 +944,9 @@ main :: () {
 }
 ```
 
-Testing is ordinary Jai code: use small procedures plus `assert`, or a
-build/metaprogram workspace that compiles and runs larger test code.
+Testing is ordinary Jai code: in assertion-enabled builds, use small procedures
+plus `assert`, or a build/metaprogram workspace that compiles and runs larger
+test code.
 
 ### Build workspaces.
 
