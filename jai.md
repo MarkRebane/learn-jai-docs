@@ -733,6 +733,8 @@ show_resizable_array :: () {
 ### Allocation and cleanup.
 
 ```jai
+#import "Basic";
+
 allocate_two_buffers :: () -> bool {
     // alloc returns null if memory cannot be allocated.
     buf := cast(*u8) alloc(10);
