@@ -468,27 +468,11 @@ Point :: struct {
     y: u32;
 }
 
-// Variable "p" is a new Point, with x = 1 (default value) and y = 2.
-p := Point.{y = 2};
-
-// Fields are accessed as usual with the dot notation: variable.field.
-print("p.x: %\n", p.x); // 1
-print("p.y: %\n", p.y); // 2
-
-
-// Struct literals can name fields, omit fields that should keep defaults,
-// or omit the type when the target type is already known.
-p = .{x = 10, y = 30};
-
 // Procedures that operate on a struct are ordinary procedures.
 set_point :: (point: *Point, x: u32, y: u32) {
     point.x = x;
     point.y = y;
 }
-
-set_point(*p, 10, 30);
-print("p.x: %\n", p.x); // 10
-print("p.y: %\n", p.y); // 30
 
 // A struct can contain declarations, including constant procedures, but these
 // are names in the struct's scope, not methods with an implicit self.
@@ -500,7 +484,24 @@ Thing :: struct {
     }
 }
 
-Thing.describe_type();
+main :: () {
+    // Variable "p" is a new Point, with x = 1 (default value) and y = 2.
+    p := Point.{y = 2};
+
+    // Fields are accessed as usual with the dot notation: variable.field.
+    print("p.x: %\n", p.x); // 1
+    print("p.y: %\n", p.y); // 2
+
+    // Struct literals can name fields, omit fields that should keep defaults,
+    // or omit the type when the target type is already known.
+    p = .{x = 10, y = 30};
+
+    set_point(*p, 10, 30);
+    print("p.x: %\n", p.x); // 10
+    print("p.y: %\n", p.y); // 30
+
+    Thing.describe_type();
+}
 ```
 
 Procedures that operate on a value pass that value explicitly. There is no
