@@ -16,7 +16,7 @@ recommended.
 - Jai keeps direct control over memory layout, pointers, and allocation.
 - Declarations use `name : type = value;`; the type or value can often be inferred.
 - `::` declares constants and is commonly used for procedures and compile-time values.
-- Arrays, array views, and strings carry counts, reducing many manual pointer-plus-length patterns.
+- Fixed arrays know their count at compile time; array views and strings carry runtime counts.
 - The type system is static and explicit; numeric casts are checked unless you ask otherwise.
 - Compile-time execution, reflection, and code generation are central parts of the language.
 - Modules are imported with compiler directives such as `#import "Basic";`.
@@ -1047,7 +1047,7 @@ that matches a default still count as different parameter lists.
 - Declarations are statically typed, and omitted values are default-initialized.
 - Numeric casts are explicit and checked unless `cast,no_check` is requested.
 - Arrays, array views, strings, and casts are bounds-checked in checking builds.
-- Arrays and strings carry `count`, avoiding many raw pointer-plus-length bugs.
+- Fixed arrays know `count` at compile time; array views and strings carry runtime counts.
 - Pointers are explicit and nullable, with `*value` and `pointer.*` kept distinct.
 - `#if`, `#assert`, `is_constant`, `type_of`, and `size_of` move many checks to compile time.
 - Build logic and metaprograms are Jai code, so the compiler can typecheck them too.
