@@ -414,6 +414,7 @@ control flow, use `ifx` for small expressions or a procedure for larger logic.
 //       case;          default_statements
 //   }
 
+Status :: enum { SUCCESS; UNEXPECTED; AUTHENTICATION; }
 status := Status.UNEXPECTED;
 
 if status == {
