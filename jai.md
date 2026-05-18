@@ -579,23 +579,25 @@ Cardinal_Direction :: enum {
     WEST;
 }
 
-direction: Cardinal_Direction = .NORTH;
-x := ifx direction == .NORTH then true else false;
-
-// The if-case form can be marked #complete to ask for enum coverage checking.
-if #complete direction == {
-    case .NORTH; print("north\n");
-    case .SOUTH; print("south\n");
-    case .EAST;  print("east\n");
-    case .WEST;  print("west\n");
-    case;        print("corrupt enum value\n");
-}
-
 // Enum values can also have explicit integer representations.
 Fruit :: enum u32 #specified {
     BANANA :: 1;
     APPLE  :: 2;
     KIWI   :: 4;
+}
+
+main :: () {
+    direction: Cardinal_Direction = .NORTH;
+    x := ifx direction == .NORTH then true else false;
+
+    // The if-case form can be marked #complete to ask for enum coverage checking.
+    if #complete direction == {
+        case .NORTH; print("north\n");
+        case .SOUTH; print("south\n");
+        case .EAST;  print("east\n");
+        case .WEST;  print("west\n");
+        case;        print("corrupt enum value\n");
+    }
 }
 ```
 
