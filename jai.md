@@ -625,7 +625,15 @@ main :: () {
 ```
 
 As in C, an untagged union overlays storage for its fields. It is up to your code
-to know which field is currently meaningful.
+to know which field is currently meaningful. Untagged unions are expected to be
+deprecated; prefer tagged unions, or overlay struct fields explicitly:
+
+```jai
+Value_Storage2 :: struct {
+    integer: s32;
+    #overlay (integer) real: float32; // `real` shares storage with `integer`.
+}
+```
 
 ### Tagged unions.
 
@@ -642,13 +650,20 @@ Load_Result :: union tag: Load_Result_Tag {
     .ERROR ,, message: string;
 }
 
-result: Load_Result;
-result.tag = .ERROR;
-result.message = "file not found";
+main :: () {
+    result: Load_Result;
+    result.tag = .ERROR;
+    result.message = "file not found";
 
-if result.tag == {
-    case .DATA;  print("bytes: %\n", result.bytes.count);
-    case .ERROR; print("error: %\n", result.message);
+    // Struct literals can also assign to tagged unions.
+    result = .{tag = .ERROR, message = "file not found"};
+
+    if result.tag == {
+        case .DATA;  print("bytes: %\n", result.bytes.count);
+        case .ERROR; print("error: %\n", result.message);
+    }
+
+    print("result: %\n", result); // Prints {ERROR, file not found}.
 }
 ```
 
