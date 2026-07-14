@@ -1,0 +1,4 @@
+.build/
+/bin/
+/modules/*/
+/tools/harvest.txt
