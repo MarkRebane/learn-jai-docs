@@ -9,6 +9,7 @@ Terse, example-based instructions for the Jai programming language. Jai is unrel
 - `language.jai` <- Core language as one integrated, runnable program; comments teach.
 - `build.jai` <- Build system: workspaces, options, message loop, code generation.
 - `metaprogramming.jai` <- Compile-time execution: #run, #insert, macros, for_expansion.
+- `conventions.jai` <- Observed stdlib style conventions, runnable; comments teach, code exemplifies.
 - `findings.md` <- Full deduped record of mined conventions; review staging for `conventions.jai`.
 - `wasm.jai` <- Cross-compilation to WebAssembly; built by build.jai into a servable bin/wasm/.
 - `modules/README.md` <- Table of all standard library modules: one sentence on what each does, one on when to use it.
@@ -20,7 +21,7 @@ Terse, example-based instructions for the Jai programming language. Jai is unrel
 
 Every example file must compile and pass its asserts. `build.jai` builds them all into `bin/`:
 
-- `jai build.jai && ./bin/language && ./bin/metaprogramming && ./bin/target`
+- `jai build.jai && ./bin/language && ./bin/metaprogramming && ./bin/target && ./bin/conventions`
 - `head -c4 bin/wasm/main.wasm` is `\0asm` (WASM runs only in a browser; serve bin/wasm/).
 
 Each example except wasm.jai also compiles standalone, e.g. `jai language.jai`.

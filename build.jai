@@ -3,7 +3,7 @@
 // adds source, and observes/edits the target program through compiler messages.
 // It also builds the siblings language.jai and metaprogramming.jai (exes in bin/) and
 // cross-compiles wasm.jai to WebAssembly (bin/wasm/, servable in a browser).
-// Verify: jai build.jai && ./bin/target && ./bin/language && ./bin/metaprogramming
+// Verify: jai build.jai && ./bin/target && ./bin/language && ./bin/metaprogramming && ./bin/conventions
 //         jai build.jai - verbose release    (arguments after '-' go to the build program)
 // Core language: see language.jai. In-program metaprogramming: see metaprogramming.jai.
 
@@ -124,6 +124,7 @@ build :: () {
     }
     build_plain("Language", "language", bin_dir, release);
     build_plain("Metaprogramming", "metaprogramming", bin_dir, release);  // Its compile-time prints appear during this build.
+    build_plain("Conventions", "conventions", bin_dir, release);
 
     // Cross-compilation: same build program, different target per workspace.
     // wasm.jai -> bin/wasm/main.wasm; serve bin/wasm/ to run it (see wasm.jai header).
