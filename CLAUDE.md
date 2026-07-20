@@ -9,6 +9,7 @@ Terse, example-based instructions for the Jai programming language. Jai is unrel
 - `language.jai` <- Core language as one integrated, runnable program; comments teach.
 - `build.jai` <- Build system: workspaces, options, message loop, code generation.
 - `metaprogramming.jai` <- Compile-time execution: #run, #insert, macros, for_expansion.
+- `findings.md` <- Full deduped record of mined conventions; review staging for `conventions.jai`.
 - `wasm.jai` <- Cross-compilation to WebAssembly; built by build.jai into a servable bin/wasm/.
 - `modules/README.md` <- Table of all standard library modules: one sentence on what each does, one on when to use it.
 - `modules/<version>/*.md` <- One file per module: exported function signatures with documentation, for cheap lookup. Generated, not committed; directory named after the compiler version (e.g. `modules/beta-0.2.030/`).
