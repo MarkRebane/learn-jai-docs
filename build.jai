@@ -128,7 +128,10 @@ build :: () {
 
     // Cross-compilation: same build program, different target per workspace.
     // wasm.jai -> bin/wasm/main.wasm; serve bin/wasm/ to run it (see wasm.jai header).
-    WASM_EXAMPLE :: "/opt/jai/examples/wasm";   // Ships walloc.o, override modules, JS glue.
+    // Ships walloc.o, override modules, JS glue. compiler_get_base_path() returns the
+    // installation root of the compiler running this build, so the path follows the
+    // machine instead of being hardcoded.
+    wasm_example := tprint("%/examples/wasm", compiler_get_base_path());
     wasm_dir := tprint("%/wasm", bin_dir);
     make_directory_if_it_does_not_exist(wasm_dir);
 
@@ -148,10 +151,10 @@ build :: () {
     wo.llvm_options.function_sections      = true;  // Avoids "section already has a defining function".
     // Stack placement/size, plus walloc.o: a tiny allocator over WASM linear memory.
     wo.additional_linker_arguments = .["--stack-first", "-z", "stack-size=24576",
-                                       tprint("%/walloc.o", WASM_EXAMPLE)];
+                                       tprint("%/walloc.o", wasm_example)];
     // Prepend an import path so target-specific modules override the standard ones.
     wasm_imports: [..] string;
-    array_add(*wasm_imports, tprint("%/modules", WASM_EXAMPLE));
+    array_add(*wasm_imports, tprint("%/modules", wasm_example));
     for wo.import_path array_add(*wasm_imports, it);
     wo.import_path = wasm_imports;
     set_build_options(wo, ww);
@@ -162,8 +165,9 @@ build :: () {
     // Make bin/wasm/ servable. runtime.js provides the env imports the module needs
     // (wasm_write_string, wasm_debug_break, wasm_log_dom).
     for string.["index.html", "runtime.js"] {
-        data, ok := read_entire_file(tprint("%/public/%", WASM_EXAMPLE, it));
-        assert(ok);
+        path := tprint("%/public/%", wasm_example, it);
+        data, ok := read_entire_file(path);
+        assert(ok, "Could not read %. Is examples/wasm present in this Jai installation?", path);
         write_entire_file(tprint("%/%", wasm_dir, it), data);
     }
 

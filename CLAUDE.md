@@ -32,9 +32,13 @@ Module docs must pass `jai tools/verify_module_docs.jai`. After a fresh clone or
 # Jai runtime
 
 - `jai` <- Compiler command
-- `/opt/jai/modules` <- Standard library
-- `/opt/jai/how_to` <- Tutorials
-- `/opt/jai/examples` <- Example programs
+- `<base>/modules` <- Standard library
+- `<base>/how_to` <- Tutorials
+- `<base>/examples` <- Example programs
+
+`<base>` is the installation root, which differs per machine (`/opt/jai` in the dev
+container). Code must derive it from `compiler_get_base_path()`, never hardcode it;
+to find it in a shell, run `command -v jai` and strip the trailing `/bin/jai`.
 
 # Communication style
 
