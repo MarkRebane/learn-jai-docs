@@ -64,6 +64,8 @@ Those files belong to one compiler version and one host operating system.
    The command takes approximately 30 seconds.
    It writes 131 files, e.g. `modules/beta-0.2.030-linux/Basic.md`.
    The directory name gives your compiler version and operating system.
+   The generator keeps the directory of an earlier compiler version.
+   Use those files to compare the API between two versions.
    The command then exits with a non-zero status.
    The cause is that 18 platform modules do not typecheck on one host, e.g. `Windows`, `d3d11` and `Metal`.
    The generator writes a stub for each of these modules, then continues.
