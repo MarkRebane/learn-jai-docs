@@ -1,6 +1,6 @@
 # Jai Standard Library Modules
 
-Module list as of jai beta 0.2.030. Signatures per module in `modules/<version>/<Name>.md` — generated, not committed: `jai tools/generate_module_docs.jai - modules`.
+Module list as of jai beta 0.2.030. Signatures per module in `modules/<version>-<os>/<Name>.md` — generated, not committed: `jai tools/generate_module_docs.jai - modules`.
 
 | Module | What | When |
 |---|---|---|

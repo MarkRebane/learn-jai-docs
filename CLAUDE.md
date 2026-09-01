@@ -13,9 +13,10 @@ Terse, example-based instructions for the Jai programming language. Jai is unrel
 - `findings.md` <- Full deduped record of mined conventions; review staging for `conventions.jai`.
 - `wasm.jai` <- Cross-compilation to WebAssembly; built by build.jai into a servable bin/wasm/.
 - `modules/README.md` <- Table of all standard library modules: one sentence on what each does, one on when to use it.
-- `modules/<version>/*.md` <- One file per module: exported function signatures with documentation, for cheap lookup. Generated, not committed; directory named after the compiler version (e.g. `modules/beta-0.2.030/`).
-- `tools/generate_module_docs.jai` <- Generates `modules/<version>/*.md`: `jai tools/generate_module_docs.jai - modules` (or `- <Name>` for one module).
-- `tools/verify_module_docs.sh` <- Checks `modules/` consistency; `--regen` regenerates first.
+- `modules/<version>-<os>/*.md` <- One file per module: exported function signatures with documentation, for cheap lookup. Generated, not committed; directory named after the compiler version and host OS (e.g. `modules/beta-0.2.030-linux/`), because a different set of modules typechecks per platform.
+- `tools/generate_module_docs.jai` <- Generates `modules/<version>-<os>/*.md`: `jai tools/generate_module_docs.jai - modules` (or `- <Name>` for one module).
+- `tools/verify_module_docs.jai` <- Checks `modules/` consistency; `- regen` regenerates first.
+- `tools/module_docs_common.jai` <- Loaded by both tools: standard-library path, output directory name, module discovery.
 
 ## Verification
 
@@ -26,7 +27,7 @@ Every example file must compile and pass its asserts. `build.jai` builds them al
 
 Each example except wasm.jai also compiles standalone, e.g. `jai language.jai`.
 
-Module docs must pass `tools/verify_module_docs.sh`. After a fresh clone or compiler upgrade, run it with `--regen`; old version directories stay on disk for diffing.
+Module docs must pass `jai tools/verify_module_docs.jai`. After a fresh clone or compiler upgrade, run it with `- regen`; old version directories stay on disk for diffing.
 
 # Jai runtime
 
