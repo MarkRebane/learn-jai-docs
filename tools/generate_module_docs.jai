@@ -1,11 +1,11 @@
 /*
   generate_module_docs.jai
 
-  Metaprogram that generates Markdown API docs (modules/<version>/<Name>.md,
-  e.g. modules/beta-0.2.030/Basic.md) for Jai standard-library modules, plus
-  tools/harvest.txt scratch material. The per-version directory is a build
-  artifact, not committed; keeping old directories around lets you diff
-  across compiler upgrades.
+  Metaprogram that generates Markdown API docs (modules/<version>-<os>/<Name>.md,
+  e.g. modules/beta-0.2.030-linux/Basic.md) for Jai standard-library modules,
+  plus tools/harvest.txt scratch material. The directory is a build artifact,
+  not committed; keeping old directories around lets you diff across compiler
+  upgrades. Check the result with tools/verify_module_docs.jai.
 
   Usage (from the repo root):
 
@@ -25,22 +25,11 @@
 #import "Hash_Table";
 #import "Program_Print";
 
-MODULES_DIR    :: "/opt/jai/modules";
-MODULES_PREFIX :: "/opt/jai/modules/";
+// Standard-library location, output directory naming and module discovery are
+// shared with tools/verify_module_docs.jai.
+#load "module_docs_common.jai";
 
-// The compiler sets the working directory to this file's directory (tools/),
-// so anchor output paths to #filepath: the repo root is one level up.
-OUTPUT_DIR   :: #run join(#filepath, "../modules/", version_directory_name(), "/");
 HARVEST_PATH :: #run join(#filepath, "harvest.txt");
-
-// "beta 0.2.030, built on 2 July 2026" -> "beta-0.2.030".
-// tools/verify_module_docs.sh derives the same name from `jai -version`.
-version_directory_name :: () -> string {
-    s := compiler_get_version_info(null);
-    comma := find_index_from_left(s, #char ",");
-    if comma >= 0 s.count = comma;
-    return replace(s, " ", "-");
-}
 
 WORKSPACE_BATCH :: 5;  // Number of workspaces to process at once.
 
@@ -707,10 +696,11 @@ emit_stub :: (using doc: *Summary) {
 
     print_to_builder(*builder, "# %\n\n", module_name);
 
-    reason := ifx status == .SKIPPED
-        then "core runtime, not importable"
-        else "fails to typecheck on this Linux host";
-    print_to_builder(*builder, "Not documented: %.\n", reason);
+    if status == .SKIPPED {
+        print_to_builder(*builder, "Not documented: core runtime, not importable.\n");
+    } else {
+        print_to_builder(*builder, "Not documented: fails to typecheck on a % host.\n", os_name());
+    }
 
     header := get_trimmed_header(doc, 10);
     if header.count {
@@ -725,8 +715,8 @@ write_output_file :: (doc: *Summary, builder: *String_Builder) {
     output := builder_to_string(builder);
     output = replace(output, MODULES_PREFIX, "");
 
-    make_directory_if_it_does_not_exist(OUTPUT_DIR, recursive=true);
-    filename := tprint("%1%2.md", OUTPUT_DIR, doc.module_name);
+    make_directory_if_it_does_not_exist(DOCS_DIR, recursive=true);
+    filename := tprint("%1%2.md", DOCS_DIR, doc.module_name);
     ok := write_entire_file(filename, output);
     if !ok print("[generate_module_docs] ERROR: could not write %\n", filename);
 }
@@ -757,36 +747,4 @@ write_harvest :: () {
 
     ok := write_entire_file(HARVEST_PATH, output);
     if !ok print("[generate_module_docs] ERROR: could not write %\n", HARVEST_PATH);
-}
-
-//
-// Module discovery: single .jai files, plus directories containing module.jai.
-//
-
-search_and_store_modules :: (modules: *[..] string) {
-    visitor :: (info: *File_Visit_Info, modules: *[..] string) {
-        if info.is_directory {
-            entry := tprint("%/module.jai", info.full_name);
-            if !file_exists(entry) return;
-            array_add(modules, copy_string(info.short_name));
-        } else {
-            if starts_with(info.short_name, ".") return;
-            if !ends_with(info.short_name, ".jai") return;
-            array_add(modules, path_strip_extension(copy_string(info.short_name)));
-        }
-    }
-
-    visit_files(
-        dir_name=MODULES_DIR,
-        recursive=false,
-        user_data=modules,
-        proc=visitor,
-        visit_files=true,
-        visit_directories=true
-    );
-}
-
-strip_modules_prefix :: (path: string) -> string {
-    if begins_with(path, MODULES_PREFIX) return advance(path, MODULES_PREFIX.count);
-    return path;
 }
