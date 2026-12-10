@@ -41,7 +41,8 @@ No other software is necessary.
 To run the WebAssembly program, serve the `bin/wasm/` directory, e.g. with `python3 -m http.server` on port 8000.
 Then open the page in a browser.
 A `file://` URL does not work, because the page must fetch `main.wasm`.
-Jai emits WASM64, so you must turn on the Memory64 flag of the browser.
+Use a browser that supports WebAssembly Memory64. Microsoft Edge 158 runs the example with its default settings.
+The console logs `numbers: [10, 20, 30]`, and the page shows two messages, the second in red.
 
 Each example except `wasm.jai` also compiles alone.
 

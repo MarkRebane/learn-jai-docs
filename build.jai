@@ -140,7 +140,7 @@ build :: () {
     copy_commonly_propagated_fields(get_build_options(), *wo);
     wo.output_type          = .EXECUTABLE;
     wo.backend              = .LLVM;    // WASM needs the LLVM backend.
-    wo.os_target            = .WASM;    // Jai emits WASM64 (browser Memory64 flag required).
+    wo.os_target            = .WASM;    // Jai emits WASM64, which needs Memory64 support.
     wo.cpu_target           = .CUSTOM;
     wo.emit_debug_info      = .DWARF;
     wo.backtrace_on_crash   = .OFF;     // The crash handler doesn't support WASM.

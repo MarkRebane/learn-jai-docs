@@ -1,7 +1,6 @@
 // Jai cross-compiled to WebAssembly. Build via build.jai (workspace "Wasm") — a bare
 // `jai wasm.jai` on Linux fails at link time: wasm_log_dom below has no native library.
-// Jai emits WASM64, so the browser needs its "Memory64" flag enabled; availability per
-// browser: https://webassembly.org/roadmap/.
+// Jai emits WASM64. Use a browser with WebAssembly Memory64 support.
 // Run: serve bin/wasm/ with any web server (e.g. python3 -m http.server) and open it;
 // file:// will not work, the page must fetch main.wasm.
 
