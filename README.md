@@ -10,7 +10,7 @@ The tools in `tools/` generate the standard library reference from the compiler 
 ## Requirements
 
 Install a Jai compiler, and put it on the PATH.
-The last verification used beta 0.2.030 on Linux.
+The last verification used beta 0.3.002 on Windows.
 No other software is necessary.
 
 ## Build and run the examples
@@ -62,12 +62,11 @@ Those files belong to one compiler version and one host operating system.
        jai tools/generate_module_docs.jai - modules
 
    The command takes approximately 30 seconds.
-   It writes 131 files, e.g. `modules/beta-0.2.030-linux/Basic.md`.
+   It writes one file per module, e.g. `modules/beta-0.3.002-windows/Basic.md`.
    The directory name gives your compiler version and operating system.
    The generator keeps the directory of an earlier compiler version.
    Use those files to compare the API between two versions.
-   The command then exits with a non-zero status.
-   The cause is that 18 platform modules do not typecheck on one host, e.g. `Windows`, `d3d11` and `Metal`.
+   The command exits with a non-zero status when a module fails to typecheck on the host.
    The generator writes a stub for each of these modules, then continues.
    Look for the line `[generate_module_docs] done` in place of the exit status.
 
@@ -101,4 +100,4 @@ Those files belong to one compiler version and one host operating system.
 - `wasm.jai` cross-compiles to WebAssembly.
 - `findings.md` holds 237 mined conventions, as unreviewed staging for `conventions.jai`.
 - `tools/` generates and verifies the module reference.
-- `CLAUDE.md` gives the same instructions to an agent.
+- `AGENTS.md` gives project instructions to coding agents.

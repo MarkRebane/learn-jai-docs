@@ -1,8 +1,8 @@
 /*
   generate_module_docs.jai
 
-  Metaprogram that generates Markdown API docs (modules/<version>-<os>/<Name>.md,
-  e.g. modules/beta-0.2.030-linux/Basic.md) for Jai standard-library modules,
+  Metaprogram that generates Markdown API docs (modules/<version>-<os>/<Name>.md)
+  for Jai standard-library modules,
   plus tools/harvest.txt scratch material. The directory is a build artifact,
   not committed; keeping old directories around lets you diff across compiler
   upgrades. Check the result with tools/verify_module_docs.jai.

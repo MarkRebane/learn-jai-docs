@@ -1,6 +1,6 @@
 # Jai Standard Library Modules
 
-Module list as of jai beta 0.2.030. Signatures per module in `modules/<version>-<os>/<Name>.md` — generated, not committed: `jai tools/generate_module_docs.jai - modules`.
+Module list for Jai beta 0.3.002. Generate signatures in `modules/<version>-<os>/<Name>.md` with `jai tools/generate_module_docs.jai - modules`.
 
 | Module | What | When |
 |---|---|---|
@@ -128,6 +128,7 @@ Module list as of jai beta 0.2.030. Signatures per module in `modules/<version>-
 | nvidia_aftermath | Bindings for NVIDIA Aftermath, a GPU crash-dump diagnostics library. | Windows-only; not documented on this Linux host. |
 | nvtt | Bindings for NVIDIA Texture Tools, a texture compression library. | Use to compress textures to GPU formats such as DXT/BC. |
 | pl_mpeg | Port of PL_MPEG, a single-file MPEG-1 video and MP2 audio decoder. | Use to decode and play simple video files without external codec libraries. |
+| radeon_gpu_analyzer | Binds AMD's Direct3D shader analyzer API. | Use to inspect compiled shader statistics and disassembly on Radeon GPUs. |
 | rpmalloc | Bindings for rpmalloc, a fast lock-free general-purpose memory allocator. | Use as a drop-in allocator for multithreaded programs needing low allocation overhead. |
 | stb_image | Bindings for stb_image, a library for loading images such as JPEG, PNG, and BMP. | Use to load image files or in-memory buffers into pixel data. |
 | stb_image_resize | Bindings for stb_image_resize, a library for resizing images. | Use to scale image pixel data with control over filter and colorspace. |
