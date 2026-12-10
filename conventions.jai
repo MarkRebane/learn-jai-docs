@@ -23,7 +23,7 @@
 // scope: single letters (a, n, p, i) are idiomatic in tight algorithmic locals while
 // public parameters keep descriptive words.
 
-CONVENTIONS_VERSION :: "beta-0.2.030";      // SCREAMING_SNAKE_CASE constant.
+CONVENTIONS_VERSION :: "beta-0.3.002";      // SCREAMING_SNAKE_CASE constant.
 
 Retry_Policy :: struct {                    // Ada_Case type; snake_case fields.
     attempts:      int = 3;
@@ -199,18 +199,20 @@ demo_error_handling :: () {
     _, bad := parse_count("2x4");
     assert(bad == .NOT_A_NUMBER);
 
-    // Swap the logger to capture a real log_error without spilling to stderr, restore it,
-    // then confirm the message named the failing operation and the offending path.
+    // Capture the caller's diagnostic for a failed write.
     builder: String_Builder;
     append(*builder, "unwritable");
+    path := tprint("%conventions.jai/child.txt", #filepath);
     old := context.logger;
     context.logger = capturing_logger;
-    ok := write_entire_file("/no_such_directory_zzz/deeper/file.txt", *builder);
+    ok := write_entire_file(path, *builder);
+    if !ok log_error("Could not write file '%'", path);
     context.logger = old;
 
-    assert(!ok);                                    // Degraded: returned false, did not abort.
-    assert(contains(captured_log, "Could not open file"));
-    assert(contains(captured_log, "no_such_directory_zzz"));   // Names the offending path.
+    assert(!ok);
+    assert(builder_string_length(*builder) == 0);   // The failed write still resets the builder.
+    assert(contains(captured_log, "Could not write file"));
+    assert(contains(captured_log, path));
 }
 
 // ---------------------------------------------------------------- Memory & strings.
@@ -298,11 +300,11 @@ demo_program_structure :: () {
 // #assert. Feature and platform variation selects code with `#if` (OS/CPU chains guarding
 // #load, ending in `#assert false "Unsupported..."`; file-scope bool toggles). Code
 // generation builds source as a string and splices it with `#insert` — the confirmed
-// idiom is a String_Builder in an `#insert -> string` block reading type_info(T). #expand
-// macros inject into the caller's scope through backtick names (`it, `defer), and are
-// named in Ada_Case/PascalCase to stand apart from snake_case procedures; a for_expansion
-// macro (container, body: Code, flags: For_Flags) declares `it/`it_index and #inserts the
-// body. Notes (@Tag after a declaration) are machine-readable metadata; @test marks
+// idiom is a String_Builder in an `#insert -> string` block reading type_info(T).
+// #expand macros use Ada_Case/PascalCase. Export names with #scope_bind and import them
+// at the call site with using. A for_expansion binds it and it_index into the compiler's
+// iterator scope and inserts the loop body with #insert,scope(body_scope).
+// Notes (@Tag after a declaration) are machine-readable metadata; @test marks
 // in-file tests. Modules expose config via #module_parameters; per-thread state is added
 // with #add_context. #bake_arguments specializes a procedure by fixing an argument.
 

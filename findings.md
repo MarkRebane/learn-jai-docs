@@ -3,6 +3,9 @@
 Deduplicated record of conventions mined from the Jai standard library. **Unreviewed
 staging.** Promote entries to `conventions.jai` after manual review.
 
+This record describes beta 0.2.030. See `metaprogramming.jai` for the scope syntax
+that replaced backtick macros in beta 0.3.
+
 ## Provenance
 
 - Compiler: `beta 0.2.030, 2 July 2026`; corpus `/opt/jai` (`modules/`, `how_to/`, `examples/`).

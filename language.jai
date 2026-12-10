@@ -169,10 +169,10 @@ demo_arrays :: () {
     view.count = 2;
     assert(view[1] == 3);
 
-    grid: [2][2] float = .[.[1, 0], .[0, 1]];
+    grid: [2][2] float = [[1, 0], [0, 1]];  // The destination gives the element type.
     assert(grid[1][1] == 1.0);
 
-    none: [] int = .[];                 // Empty literal: count 0, data guaranteed null.
+    none: [] int = [];                  // Empty literal: count 0, data guaranteed null.
     assert(none.count == 0 && none.data == null);
 
     // All indexing is bounds-checked at runtime; constant indexes are checked at compile time.
@@ -567,7 +567,8 @@ c_callback :: (x: s32) -> s32 #c_call { // C ABI; no implicit context arrives.
 sum_asm :: (a: int, b: int) -> int {
     #if CPU == .X64 {                   // #if compiles exactly one branch; the other never exists.
         result := a;
-        #asm {                          // Inline assembly (x86-64); registers auto-allocated.
+        // LLVM assumes #asm can touch memory. Use #asm,no_barrier to omit the clobber.
+        #asm,no_barrier {               // x86-64 inline assembly; registers auto-allocated.
             add result, b;
         }
         return result;

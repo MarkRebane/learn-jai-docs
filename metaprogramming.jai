@@ -72,10 +72,23 @@ run_twice :: (code: Code) #expand {     // Code parameters carry unevaluated cal
     #insert code;
 }
 
-// Macro locals are invisible to the caller; a backtick exports a name into the caller's scope.
-declare_counter :: () #expand {
-    `counter := 0;
-    hidden := 1;                        // Not visible at the call site.
+// Bind the names to export into a fresh scope. The caller imports them with using.
+Declare_Counter :: () -> Scope #expand {
+    exports :: #scope_make(null);
+    counter := 0;
+    #scope_bind(exports)(counter);
+    return,macro_constant exports;      // Keeps the result constant and must be the sole return.
+}
+
+// A Scope is a compile-time namespace. #scope_caller captures it as a default argument.
+Defer_Increment :: (enabled: bool, caller := #scope_caller) #expand {
+    if enabled {
+        defer,scope(caller) caller.total += 1;  // Runs at caller scope exit if reached.
+    }
+}
+
+Return_If_Zero :: (value: int) #expand {
+    if value == 0 return,invoker 0;      // Returns from the procedure that invoked the macro.
 }
 
 // #insert -> string runs the block at compile time and inserts the returned string.
@@ -89,9 +102,23 @@ demo_macros :: () {
     run_twice(#code { total += 5; });   // #code quotes code without running it.
     assert(total == 10);
 
-    declare_counter();
-    counter += 1;                       // Exported by the macro.
+    using Declare_Counter();
+    counter += 1;
     assert(counter == 1);
+
+    {
+        Defer_Increment(true);
+        Defer_Increment(false);
+        assert(total == 10);
+    }
+    assert(total == 11);
+
+    double_or_zero :: (value: int) -> int {
+        Return_If_Zero(value);
+        assert(value != 0);
+        return value * 2;
+    }
+    assert(double_or_zero(0) == 0 && double_or_zero(3) == 6);
 
     assert(squared(6) == 36);
 }
@@ -147,25 +174,27 @@ sparse_set :: (s: *Sparse, index: int, value: s.T) {
     s.values  [index] = value;
 }
 
-// Defining for_expansion makes `for` work on your type. It is a macro; it must
-// export `it and `it_index and #insert the loop body once per element.
-for_expansion :: (s: Sparse, body: Code, flags: For_Flags) #expand {
+// A for_expansion makes for work on your type. The compiler supplies both scopes.
+// Bind it and it_index for the caller to rename, then insert the body in body_scope.
+for_expansion :: (s: Sparse, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #assert !(flags & .REVERSE) "Sparse does not support reverse iteration.";
     for ok, slot: s.occupied {
         if !ok continue;
-        `it       := s.values[slot];    // For `for *`, check flags & .POINTER and export a pointer.
-        `it_index := slot;
-        #insert body;                   // #insert(break=break outer) body remaps the user's break.
+        it       := s.values[slot];     // A pointer iterator would check flags & .POINTER.
+        it_index := slot;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 
 // Extra iterators get names; invoke with for :name.
-evens :: (s: Sparse, body: Code, flags: For_Flags) #expand {
+evens :: (s: Sparse, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     for :for_expansion v, i: s {
         if v & 1 continue;
-        `it       := v;
-        `it_index := i;
-        #insert body;
+        it       := v;
+        it_index := i;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 
@@ -178,7 +207,9 @@ demo_for_expansion :: () {
     for s sum += it + it_index;         // Uses for_expansion.
     assert(sum == 133);
 
-    for :evens v: s assert(v == 30);
+    even_sum := 0;
+    for :evens v, i: s even_sum += v + i;
+    assert(even_sum == 33);
 }
 
 // ---------------------------------------------------------------- #no_reset.
