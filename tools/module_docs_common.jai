@@ -76,7 +76,7 @@ strip_modules_prefix :: (path: string) -> string {
 // behave the same on a CRLF checkout. Returns false if the file is unreadable.
 read_lines :: (path: string) -> lines: [] string, ok: bool {
     contents, ok := read_entire_file(path);
-    if !ok return .[], false;
+    if !ok return [], false;
 
     lines := split(contents, "\n");
     for * lines  it.* = trim_right(it.*, "\r");

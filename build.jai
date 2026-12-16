@@ -150,7 +150,7 @@ build :: () {
     wo.llvm_options.enable_split_modules   = false;
     wo.llvm_options.function_sections      = true;  // Avoids "section already has a defining function".
     // Stack placement/size, plus walloc.o: a tiny allocator over WASM linear memory.
-    wo.additional_linker_arguments = .["--stack-first", "-z", "stack-size=24576",
+    wo.additional_linker_arguments = ["--stack-first", "-z", "stack-size=24576",
                                        tprint("%/walloc.o", wasm_example)];
     // Prepend an import path so target-specific modules override the standard ones.
     wasm_imports: [..] string;
@@ -172,7 +172,7 @@ build :: () {
     }
 
     // The build program itself should produce no executable.
-    set_build_options_dc(.{do_output=false});
+    set_build_options_dc({do_output=false});
     // Plain `jai file.jai` is itself driven by a replaceable metaprogram:
     // modules/Default_Metaprogram.jai; substitute yours with `jai --- meta My_Metaprogram`.
 }

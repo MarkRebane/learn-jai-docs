@@ -39,16 +39,16 @@ Spot_Check :: struct {
 }
 
 SPOT_CHECKS :: Spot_Check.[
-    .{module="Basic",      needle="print ::"},
-    .{module="Basic",      needle="tprint ::"},
-    .{module="Basic",      needle="array_add ::"},
-    .{module="String",     needle="split ::"},
-    .{module="String",     needle="join ::"},
-    .{module="Hash_Table", needle="Table :: struct"},
-    .{module="Hash_Table", needle="table_find ::"},
-    .{module="Hash_Table", needle="#module_parameters", anywhere=true},
-    .{module="Math",       needle="Vector3 :: struct"},
-    .{module="Math",       needle="PI ::", note=" (cast-constant regression)"},
+    {module="Basic",      needle="print ::"},
+    {module="Basic",      needle="tprint ::"},
+    {module="Basic",      needle="array_add ::"},
+    {module="String",     needle="split ::"},
+    {module="String",     needle="join ::"},
+    {module="Hash_Table", needle="Table :: struct"},
+    {module="Hash_Table", needle="table_find ::"},
+    {module="Hash_Table", needle="#module_parameters", anywhere=true},
+    {module="Math",       needle="Vector3 :: struct"},
+    {module="Math",       needle="PI ::", note=" (cast-constant regression)"},
 ];
 
 COMPILER_PATH  :: #run copy_string(get_path_of_running_executable());
@@ -62,7 +62,7 @@ fail :: (message: string) {
 }
 
 verify :: () {
-    set_build_options_dc(.{do_output=false});
+    set_build_options_dc({do_output=false});
 
     regen := false;
     for get_build_options().compile_time_command_line {

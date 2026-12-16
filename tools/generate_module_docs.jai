@@ -87,7 +87,7 @@ main :: () {
     }
 
     build_options = get_build_options();
-    set_build_options_dc(.{do_output=false});
+    set_build_options_dc({do_output=false});
 
     print_procedure_bodies = false;  // Program_Print: emit procedure headers only.
 
@@ -294,7 +294,7 @@ preparse_file :: (f: *Module_File) {
             if hidden_start < 0 hidden_start = line_number;
         } else if begins_with(line, "#scope_export") {
             if hidden_start >= 0 {
-                array_add(*f.hidden_ranges, .{xx hidden_start, xx (line_number - 1)});
+                array_add(*f.hidden_ranges, {xx hidden_start, xx (line_number - 1)});
                 hidden_start = -1;
             }
         }
@@ -305,7 +305,7 @@ preparse_file :: (f: *Module_File) {
     }
 
     if hidden_start >= 0 {
-        array_add(*f.hidden_ranges, .{xx hidden_start, xx lines.count});
+        array_add(*f.hidden_ranges, {xx hidden_start, xx lines.count});
     }
 
     f.lines         = lines;

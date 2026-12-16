@@ -119,7 +119,7 @@ legacy_describe :: (e: Entity) -> string #deprecated "Use describe." {
 demo_structs :: () {
     e := Entity.{name = "Ada", kind = .PLAYER};   // Literal; unnamed fields keep defaults.
     assert(e.health == 100 && e.id == 0);
-    e.position = .{3, 4};                         // Type inferred; fields positional or named.
+    e.position = {3, 4};                         // Type inferred; fields positional or named.
     assert(e.position.elements[1] == 4.0);
     assert(Entity.SPAWN_HEALTH == 100);
 
@@ -196,7 +196,7 @@ demo_strings :: () {
 
 // name :: (args) -> return { body }. Defaults, named arguments, multiple returns.
 make_entity :: (kind: Entity_Kind, name: string, x := 0.0, y := 0.0) -> Entity {
-    e := Entity.{kind = kind, name = name, position = .{x, y}};
+    e := Entity.{kind = kind, name = name, position = {x, y}};
     return e;
 }
 
@@ -242,8 +242,8 @@ demo_procedures :: () {
 
 // ---------------------------------------------------------------- Operators.
 
-operator +  :: (a: Vector2, b: Vector2) -> Vector2 { return .{a.x + b.x, a.y + b.y}; }
-operator *  :: (v: Vector2, s: float)   -> Vector2 #symmetric { return .{v.x * s, v.y * s}; }
+operator +  :: (a: Vector2, b: Vector2) -> Vector2 { return {a.x + b.x, a.y + b.y}; }
+operator *  :: (v: Vector2, s: float)   -> Vector2 #symmetric { return {v.x * s, v.y * s}; }
 operator == :: (a: Vector2, b: Vector2) -> bool { return a.x == b.x && a.y == b.y; }
 // #symmetric also accepts the arguments flipped; != derives from == automatically.
 
@@ -332,7 +332,7 @@ move :: (using e: *Entity, delta: Vector2) {    // using imports members into sc
 
 demo_using :: () {
     e := make_entity(.PLAYER, "Ada");
-    move(*e, .{1, 1});
+    move(*e, {1, 1});
     assert(e.position.x == 1.0);
 
     using Entity_Kind;                  // Works on enums and named imports too.
