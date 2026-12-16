@@ -23,7 +23,7 @@
 // scope: single letters (a, n, p, i) are idiomatic in tight algorithmic locals while
 // public parameters keep descriptive words.
 
-CONVENTIONS_VERSION :: "beta-0.3.002";      // SCREAMING_SNAKE_CASE constant.
+CONVENTIONS_VERSION :: "beta-0.3.003";      // SCREAMING_SNAKE_CASE constant.
 
 Retry_Policy :: struct {                    // Ada_Case type; snake_case fields.
     attempts:      int = 3;
@@ -72,7 +72,7 @@ demo_naming :: () {
 
 // Four-space indentation, spaces never tabs; K&R same-line opening brace, closing brace
 // on its own line. Consecutive related declarations, fields, and assignments are often
-// column-aligned on their ':' / '=' / '::' by padding spaces (a frequent idiom, ~half of
+// column-aligned on their ':' / '=' / '::' by padding spaces (a frequent idiom, ~2/3 of
 // members — see Anti-conventions). A single-statement if/for/while drops its braces and
 // sits on one line, two spaces after the condition; stacked guards align. Trailing
 // comments sit two-plus spaces out and align across adjacent lines. Long numeric literals
@@ -374,18 +374,18 @@ demo_documentation :: () {
 
 // Claims the sweep reported strongly but adversarial verification refuted or downgraded.
 // Recorded so they are never re-promoted; each carries its refuting count.
-//   - Struct-member colon alignment is NOT universal: ~53% of indent-4 members in modules
-//     (5475/10423). A frequent idiom, not a rule — hence the mixed alignment above.
-//   - Truthiness over .count is common but NOT universal: 50 explicit .count comparisons
-//     and 29 == "" comparisons remain in modules.
+//   - Struct-member colon alignment is NOT universal: ~66% of indent-4 members in modules
+//     (16293/24645). A frequent idiom, not a rule — hence the mixed alignment above.
+//   - Truthiness over .count is common but NOT universal: 123 explicit .count comparisons
+//     and 30 == "" comparisons remain in modules.
 //   - log(flags=.WARNING) does NOT displace text prefixes: ~48 flag sites, yet text
 //     prefixes stay common and the flagship example embeds both.
 //   - "Descriptive names everywhere" is overstated: short local names are broadly used.
 //   - result.allocator = temp on RETURNED [..] arrays is a choice, not a convention: a
-//     genuine idiom (83 hits) but only 6 of the functions returning [..] use temp.
+//     genuine idiom (72 hits) but only 4 of 12 functions returning [..] use temp.
 //   - get_quoted_command_string(args,, temp) for log-only strings: 6 uses in Process,
 //     contradicted within the same module.
-//   - #no_debug on macros is niche: 16/263 #expand sites (~6%), not a convention.
+//   - #no_debug on macros is niche: 16/259 #expand sites (~6%), not a convention.
 //   - "Validation belongs in #modify, never an assert in the generator" does not hold:
 //     Objective_C asserts inside its #insert -> string generator.
 
