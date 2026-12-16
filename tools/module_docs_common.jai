@@ -33,7 +33,7 @@ os_name :: () -> string {
     return to_lower_copy(tprint("%", OS));
 }
 
-// Drop the build date and append the host OS, e.g. "beta-0.3.002-windows".
+// Drop the build date and append the host OS, e.g. "beta-0.3.003-linux".
 // Docs are host-specific: a different set of modules typechecks per platform,
 // so the OS belongs in the directory name.
 version_directory_name :: () -> string {

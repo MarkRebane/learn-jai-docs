@@ -16,7 +16,7 @@ Jai is unreleased, so LLMs aren't trained on it; this project teaches the model 
 - `modules/README.md` <- Table of all standard library modules: one sentence on what each does, one on when to use it.
 - `modules/<version>-<os>/*.md` <- One file per module: exported function signatures with documentation, for cheap lookup.
   Generated, not committed.
-  The directory name gives the compiler version and host OS, e.g. `modules/beta-0.2.030-linux/`, because a different set of modules typechecks per platform.
+  The directory name gives the compiler version and host OS, e.g. `modules/beta-0.3.003-linux/`, because a different set of modules typechecks per platform.
 - `tools/generate_module_docs.jai` <- Generates `modules/<version>-<os>/*.md`, all modules or named ones.
 - `tools/verify_module_docs.jai` <- Checks `modules/` consistency; regenerates first on request.
 - `tools/module_docs_common.jai` <- Loaded by both tools: standard library path, output directory name, module discovery.

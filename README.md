@@ -10,7 +10,7 @@ The tools in `tools/` generate the standard library reference from the compiler 
 ## Requirements
 
 Install a Jai compiler, and put it on the PATH.
-The last verification used beta 0.3.002 on Windows.
+The last verification used beta 0.3.003 on Linux.
 No other software is necessary.
 
 ## Build and run the examples
@@ -63,7 +63,7 @@ Those files belong to one compiler version and one host operating system.
        jai tools/generate_module_docs.jai - modules
 
    The command takes approximately 30 seconds.
-   It writes one file per module, e.g. `modules/beta-0.3.002-windows/Basic.md`.
+   It writes one file per module, e.g. `modules/beta-0.3.003-linux/Basic.md`.
    The directory name gives your compiler version and operating system.
    The generator keeps the directory of an earlier compiler version.
    Use those files to compare the API between two versions.
