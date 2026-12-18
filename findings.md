@@ -3,11 +3,11 @@
 Deduplicated record of conventions mined from the Jai standard library. **Unreviewed
 staging.** Promote entries to `conventions.jai` after manual review.
 
-Every claim and `file:line` citation holds for beta 0.3.003.
+The examples target beta 0.3.003. Prevalence ratings and **[bar]** markers record the original survey. Corrections below take precedence.
 
 ## Provenance
 
-- Mined from beta 0.2.030; claims and citations re-verified against beta 0.3.003.
+- Mined from beta 0.2.030. The references below target beta 0.3.003.
   Corpus: `<base>/modules`, `<base>/how_to`, `<base>/examples`, `<base>/CHANGELOG.txt`.
 - A 50-agent sweep extracted 761 evidenced records across 8 topics. One agent per
   topic then semantically merged same-meaning records; a second agent per topic
@@ -33,24 +33,25 @@ were expensive to disprove and must not be re-promoted.
 
 ### Confirmed
 
-- **Small formatted output uses `tprint` / `print_to_builder`, never append-per-token.**
+- **Use `tprint` or `print_to_builder` for small formatted strings.**
   737 `tprint` / 336 `print_to_builder` vs 264 raw `append` in modules; one
   `append(builder, tprint(...))` anti-pattern (`Program_Print/module.jai:1437`).
-  `write_entire_file` has a string overload (`File/module.jai:28`).
+  `write_entire_file` has a string overload (`File/module.jai:29`).
 - **`String_Builder` self-initializes on first append.** Only 13 explicit
   `init_string_builder` calls in all of modules; `write_entire_file(name, *builder)`
   resets the builder by default (`do_reset := true`) on every path, including failure.
 - **Error messages name the failing operation and its parameters** (command, path,
   errno). Dominant and near-universal in OS-adjacent modules (File, Socket, Process,
   System, File_Utilities); rare counterexamples exist (`Process/windows.jai:277`).
-- **Scope discipline in `#expand` macros.** Across all 259 `#expand` macros, names
-  exported to the caller are bound with `#scope_bind`
+- **Scope discipline in `#expand` macros.** Bind names
+  exported to the caller with `#scope_bind`
   (`#scope_bind(iterators)(it, it_index);`); scratch locals stay unbound
   (`how_to/730_for_expansions.jai:73`, `Hash_Table.jai:272`). Four unconverted backtick
   sites remain and now warn: `Simp/immediate.jai:375`, `Iprof/runtime.jai:1098`,
   `debug_info/dwarf/dwarf.jai:273,343`.
-- **`#insert -> string` codegen builds source with `String_Builder` + `type_info(T)`.**
-  Holds everywhere it appears (Command_Line, Soa, Print_Vars, how_to 600/630).
+- **`#insert -> string` runs a block at compile time and inserts the source text it returns.**
+  `Command_Line.jai:63-76` uses `type_info(T)` and a builder. `Print_Vars.jai:106-117`
+  builds from arguments. `how_to/600_insert.jai:403-405` returns a literal.
 
 ### Refuted or overstated (anti-conventions)
 
@@ -68,7 +69,7 @@ were expensive to disprove and must not be re-promoted.
   using temp.
 - **`get_quoted_command_string(args,, temp)` for log-only strings:** used 6x in Process,
   contradicted in the same module (`posix.jai:78`).
-- **`#no_debug` on macros is niche, not a convention:** only 16/259 `#expand` sites use
+- **Few macros use `#no_debug`.** Only 16 of 256 `#expand` declaration lines use
   it (~6%), 8 of them one copy-pasted macro; prominent macros omit it. (Side-clause of
   an otherwise-confirmed scope-discipline claim.)
 - **"Validation goes in `#modify`/`#run`, never an assert in the generator" does not
@@ -120,9 +121,9 @@ were expensive to disprove and must not be re-promoted.
   - universal; 3 explorers, 3 raw records.
   - Evidence: Sort.jai:5-24 a, n, p, i, j, t, f; IntroSort.jai:84 lo, mid, hi; Rewrite.jai:55 source locations l0, c0, l1, c1
   - Note: Source-code locations are conventionally named l0/c0/l1/c1 (line/column begin/end); single capital letters used for compile-time values (P :: size_of(T)).
-- **Macros (#expand procedures) are named in Capitalized/CamelCase like types, distinguishing them from ordinary snake_case procedures.** **[bar]**
-  - universal; 3 explorers, 3 raw records.
-  - Evidence: Apollo_Time.jai:322 ConvertToApollo :: (...) #expand; Iprof/runtime.jai:1083 Automatic_Zone_Guarded :: (index: s64, caller := #scope_caller) #expand; Hash_Table.jai:238 Walk_Table, For_Flags
+- **Macro names vary. Most start with a lowercase letter, as in `assert` and `push_allocator`. Some use `Ada_Case` or `CamelCase`.** **[bar]**
+  - The original survey rated capitalized macro names universal (3 explorers, 3 raw records). The recount refutes that rating.
+  - Evidence: `Basic/module.jai:97,188`, `Hash_Table.jai:238`, `Apollo_Time.jai:322`. Of 256 lines matching `^\s*\w+\s*::.*#expand` in `modules/**/*.jai`, 184 start the name in lowercase. Exclude the commented example at `Bit_Array.jai:106`.
 - **A subset of structs use tight CamelCase without underscores instead of Ada_Case: math vector/matrix types (Vector3, Matrix4x3, Quaternion, Plane3), Basic format-wrapper structs (FormatInt, FormatFloat, FormatArray), and Sort types (RadixSort).** **[bar]**
   - universal; 3 explorers, 3 raw records.
   - Evidence: Math/module.jai:215 Vector3, :237 Quaternion; Math/matrix.jai:55 Matrix4x3; Math/plane.jai:3 Plane3; Print.jai:12 FormatInt; also FormatFloat, FormatArray; RadixSort.jai:12 RadixSort :: struct
@@ -269,7 +270,7 @@ were expensive to disprove and must not be re-promoted.
 - **Higher-precedence multiplication is written without surrounding spaces while lower-precedence +/- keeps spaces, so spacing visually mirrors operator precedence (e.g. 'x.a*y.a - x.b*y.b').**
   - common; 1 explorer, 1 raw record.
   - Evidence: how_to/093_operator_overloading.jai:96-97; how_to/010_calling_procedures.jai:446; how_to/080_scopes.jai:47
-- **Float literals drop the leading zero (e.g. .5, .15, .{.9, .9, .9, 1}).**
+- **Float literals may omit the leading zero, as in `.5`, `.15`, or `{.9, .9, .9, 1}`.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: graphs.jai:251; graphs.jai:477-480; treemap/main.jai:108; treemap/main.jai:144-145
   - Note: how_to now teaches the dot-less untyped literal, e.g. {.9, .9, .9, 1}.
@@ -352,17 +353,17 @@ were expensive to disprove and must not be re-promoted.
   - common; 1 explorer, 1 raw record.
   - Evidence: 044_using_advanced/main.jai:609-618; 042_using.jai:116-121
   - Note: Off the core control-flow topic; concerns return-value construction.
-- **Casts use precise modifiers deliberately: cast(T) for normal casts, cast,trunc(T) for intentional truncation, cast,no_check(T) for bit reinterpretation, and 'xx' only for trivially-safe conversions.**
+- **`cast,trunc(T)` expresses intentional truncation. `cast,no_check(T)` disables range checking. `xx` infers the target type.**
   - universal; 1 explorer, 1 raw record.
-  - Evidence: PCG.jai:49; Random.jai:119; Hash.jai:134
+  - Evidence: `PCG.jai:49`, `Hash.jai:134`, `how_to/002_number_types.jai:61-78`.
   - Note: Off the core control-flow topic; concerns cast style.
-- **Casts use the function-style form cast(T)(value) and dereference uses postfix '.*'; the deprecated/removed unary '<<' and infix/prefix cast forms must not be used in new code.**
+- **`cast(T) value` remains valid. Dereference a pointer with `p.*`. The compiler removed `cast.*(T)` and `cast(T).*`.**
   - common; 1 explorer, 1 raw record.
   - Evidence: CHANGELOG.txt:1064; CHANGELOG.txt:1100-1101; CHANGELOG.txt:2003
   - Note: Off the core control-flow topic; sourced from the changelog rather than module code. Distinct from the cast-modifier convention (syntax/deprecation vs modifier selection).
-- **Enum values are written with the unary-dot shorthand ('.BANANA', 'case .APPLE;', 'return .{}') wherever the type is inferable, rather than the qualified name.**
+- **When the enum type is clear, use the leading dot in `.BANANA` or `case .APPLE;`.**
   - universal; 1 explorer, 1 raw record.
-  - Evidence: 027_if_case.jai:23-32; 030_any.jai:210; os/posix.jai:145
+  - Evidence: `027_if_case.jai:23-32`, `030_any.jai:210`.
   - Note: Widely corroborated indirectly: nearly every if-case switch record shows 'case .MEMBER;' literals, but only a8c0ac3c asserts it as a standalone convention. For untyped struct and array literals, how_to now teaches '{' and '[' (e.g. 'return {}'); modules mostly still write '.{' and '.['.
 - **Procedures that mutate a struct take 'using table: *T' so the body references fields unqualified (count, slots_filled, entries).**
   - common; 1 explorer, 1 raw record.
@@ -490,7 +491,7 @@ were expensive to disprove and must not be re-promoted.
   - Note: Corrected 24->25: added a3efa7d2, which pairs acquire/release via defer (defer stop_using_state, defer free) but was mis-slotted under `= ---`. Mutex lock/defer-unlock members (add13fad, a2032877) are carved out into the dedicated mutex group and not double-counted here.
 - **Strings and text output are assembled with a stack-declared `builder: String_Builder;` mutated by pointer via append/print_to_builder, then finalized with builder_to_string(*builder) (or flushed directly with write_entire_file).** **[bar]**
   - universal; 19 explorers, 19 raw records.
-  - Evidence: Command_Line.jai:66-74 builder: String_Builder; print_to_builder(...); return builder_to_string(*builder); Print.jai:326-341 print/sprint bodies; module.jai:102-123 ensure_contiguous_space zero-copy read; Base64.jai:70-102; Project_Generator.jai:114-126; save.jai:15-17 print_to_builder(*builder, set); write_entire_file(filename, *builder); convert.jai:137-143,175 write_entire_file; Metaprogram_Plugins.jai:151-171; Iprof/instrument.jai:206,222 builder_to_string (adcde8d4)
+  - Evidence: Command_Line.jai:67-75 builder: String_Builder; print_to_builder(...); return builder_to_string(*builder); Print.jai:326-341 print/sprint bodies; module.jai:102-123 ensure_contiguous_space zero-copy read; Base64.jai:70-102; Project_Generator.jai:114-126; save.jai:15-17 print_to_builder(*builder, set); write_entire_file(filename, *builder); convert.jai:137-143,175 write_entire_file; Metaprogram_Plugins.jai:151-171; Iprof/instrument.jai:206,222 builder_to_string (adcde8d4)
   - Note: Verified 19 distinct. Distinct string-composition mechanism from tprint/sprint. One member (a3455006) uses the zero-copy ensure_contiguous_space_and_return_available_range/advance pair to read OS data straight into builder buffers.
 - **Growable data uses `[..] T` dynamic arrays filled via array_add passing the array by pointer (array_add(*arr, x)); array_add with no value returns a pointer to the new element for in-place init; managed/cleared with array_free/array_reset/array_reserve/array_resize, with variadic and `..` spread multi-add.** **[bar]**
   - universal; 15 explorers, 15 raw records.
@@ -522,11 +523,11 @@ were expensive to disprove and must not be re-promoted.
   - Note: Verified 4 (a13a3e4d, ab147e81, a5b986928, a44bf8a3).
 - **Long-lived container structs store their own `allocator: Allocator` field (captured on first use via remember_allocators, or defaulted lazily to context.allocator) and pass it explicitly to every alloc/free/New/NewArray.** **[bar]**
   - universal; 3 explorers, 3 raw records.
-  - Evidence: Hash_Table:535,559 Basic.NewArray(n, Entry, true,, table.allocator); Bucket_Array.jai:8,32 for all_buckets free(it,, allocator); Bit_Array.jai:13-15 Basic.NewArray((count+63)>>6, s64,, array.allocator); RadixSort.jai:28 allocator : Allocator;; RadixSort.jai:39-40 realloc(...,, allocator); RadixSort.jai:145 defer free_resources(*radix)
+  - Evidence: Hash_Table.jai:559 Basic.NewArray(n, Entry, true,, table.allocator); Bucket_Array.jai:7,32,172 for all_buckets free(it,, allocator); Bit_Array.jai:13-15 Basic.NewArray((count+63)>>6, s64,, array.allocator); RadixSort.jai:28 allocator : Allocator;; RadixSort.jai:39-40 realloc(...,, allocator); RadixSort.jai:145 defer free_resources(*radix)
   - Note: Verified 3 (a22fe048, a97362573, aa226860). Capture mechanism varies among members (remember_allocators vs lazy context.allocator default vs plain stored field).
 - **Heap-allocated objects/entities are created with New/NewArray/alloc, tracked (often in [..] arrays), and freed with explicit paired frees at teardown, commonly via an overloaded per-type release/deinit proc calling free/array_free.** **[bar]**
   - universal; 3 explorers, 3 raw records.
-  - Evidence: Simp/texture.jai:35,51; Simp/module.jai:274; Autorun.jai:59,98-99 array_free(p.args); free(p); source/simulate.jai:30-31 remove it; free(it); release overloads: entities.jai:59, pathing.jai:18, levels.jai:118
+  - Evidence: Simp/texture.jai:35,51; Autorun.jai:59,98-99 array_free(p.args); free(p); source/simulate.jai:30-31 remove it; free(it); release overloads: entities.jai:59, pathing.jai:18, levels.jai:118
   - Note: Verified 3 (a5d74a96, a2907ae8, a5b986928).
 - **Long-lived / bulk-lifetime allocations use a Pool allocator: New(Pool) or a local Pool + set_allocators, pushed via push_allocator(pool_allocator_proc, *pool), and released with defer release/deinit.** **[bar]**
   - universal; 2 explorers, 2 raw records.
@@ -572,7 +573,7 @@ were expensive to disprove and must not be re-promoted.
   - common; 1 explorer, 1 raw record.
   - Evidence: Jai_Lexer/module.jai:697-699 result_string[len] = 0; // :ZeroTermination ... result_string.count = len;; Jai_Lexer/module.jai:751-753 alloc_string(len+1)
   - Note: Singleton (a9d2ac2b).
-- **Structs are reset/cleared by assigning a default struct literal to the dereferenced pointer: `x.* = .{};`**
+- **Reset a struct through a pointer with `x.* = {};`.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: Simp/texture.jai:105 texture.* = {}; Basic/Memory_Debugger.jai:637 packed.* = .{};
   - Note: Singleton (a5d74a96). `how_to` now teaches the dot-less `{}`; Simp/texture.jai:105 uses it.
@@ -641,14 +642,14 @@ were expensive to disprove and must not be re-promoted.
   - universal; 1 explorer, 1 raw record.
   - Evidence: Base64.jai:150-153; IntroSort.jai:97
   - Note: The per-import justifying-comment habit is also cited by several imports-at-bottom members (af4063e81527: '// For contains(), join.'; acbd4eb5: '// For utf8_next_character, sigh!'; ab147e; a2907ae: '// So we can get at ENABLE_ASSERT.'), so it is more widely observed than the single primary member.
-- **Build metaprograms live in build.jai/first.jai as a #run block: set_build_options_dc(.{do_output=false}), create a workspace, copy_commonly_propagated_fields(get_build_options(), *options), assign option fields, then a compiler_wait_for_message loop until message.kind == .COMPLETE; the file ends with '#run build();'.**
+- **Build metaprograms use `#run` to create workspaces, copy options, and add source. Use `set_build_options_dc({do_output=false})` to suppress the build executable. Intercept messages only when the build needs them.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: dll/build.jai:20-77; wasm/first.jai:11-70; VR/first.jai:3-125; output_types/build.jai:48-101
   - Note: The '#run build();' + set_build_options_dc(.{do_output=false}) tail is separately corroborated by ab74d44675 (rule binned under imports-at-bottom) and a4af66cc. how_to now teaches `{` and `[`: set_build_options_dc({do_output=false}) (420_command_line.jai:59).
 - **Foreign-function bindings declare foreign procs as 'name :: (args) -> ret #foreign libc;' (optionally with a C-name rename string, e.g. #foreign libc "inotify_init1"), and hide the library handle at the file bottom via '#scope_file' + 'lib :: #library,system "...";'; module.jai selects the platform's bindings via #if OS/#if CPU dispatching to #load.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: Linux/epoll.jai:46-56; Linux/module.jai:43-45; Linux/module.jai:119-132; POSIX/module.jai:27-73; POSIX/module.jai:119-122
-- **Dual-mode generator metaprograms use 'AT_COMPILE_TIME :: true' to gate a #if between a #run block (set_build_options_dc(.{do_output=false}); read options.compile_time_command_line) and a conventional main(), both calling the same generate_bindings(args) procedure.**
+- **Dual-mode generator metaprograms use 'AT_COMPILE_TIME :: true' to gate a #if between a #run block (set_build_options_dc({do_output=false}); read options.compile_time_command_line) and a conventional main(), both calling the same generate_bindings(args) procedure.**
   - common; 1 explorer, 1 raw record.
   - Evidence: POSIX/generate.jai:1-24; POSIX/compare_bindings.jai:6-12
   - Note: The AT_COMPILE_TIME toggle between a '#run,stallable' branch and a runtime main() is also observed by a87f85b23 (generate_common.jai:5,26-40), binned under imports-at-bottom. how_to now teaches `{` and `[`: set_build_options_dc({do_output=false}) (420_command_line.jai:59).
@@ -691,7 +692,7 @@ were expensive to disprove and must not be re-promoted.
   - Note: Count 6 verified via distinct explorers (a345500f, aecf3787, ac40bd4a, ab147e81, a8bc3b78, a30c208e); original evidence double-cited aecf3787's Relative_Pointers+Reflection and omitted a30c208e.
 - **#if branches on compile-time constants inside procedure bodies for feature/debug gating, preferring compile-time selection over runtime branching.** **[bar]**
   - universal; 6 explorers, 6 raw records.
-  - Evidence: Deep_Copy.jai:36-41,56 (#if DC_DEBUG); RadixSort.jai:251-259 (#if bucket_count>1); 100:598 (#if T==string); treemap/file.jai (#if VERBOSE log(...)); module.jai:97-116,153-160 (mid-function #if); hash_table_test.jai:225-226 (#if USE_BAD_HASH_FUNCTION)
+  - Evidence: Deep_Copy.jai:36-41,56 (#if DC_DEBUG); RadixSort.jai:252-259 (#if bucket_count>1); 100:598 (#if T==string); treemap/file.jai (#if VERBOSE log(...)); module.jai:97-116,153-160 (mid-function #if); hash_table_test.jai:225-226 (#if USE_BAD_HASH_FUNCTION)
 - **Multi-line/embedded source text uses '#string' here-strings with an uppercase terminator (conventionally DONE or END), declared as file-scope constants.** **[bar]**
   - universal; 6 explorers, 6 raw records.
   - Evidence: Default_Metaprogram.jai:430-520 (a4af66cc, HELP_STRING); Metaprogram_Plugins.jai:145-149 (a4af66cc, same explorer, CODE template); Iprof/instrument.jai:316-319 (adcde8d4, TO_INSERT :: #string DONE); Project_Generator.jai:33 (afacd147, #string END); email_keys.jai:15-31 (a0de1597, #string DONE); output_types/build.jai:7-15 (a44bf8a3, PROGRAM_TEXT :: #string DONE); how_to/600_insert.jai (ab74d446, #string DONE for multi-line code)
@@ -770,7 +771,7 @@ were expensive to disprove and must not be re-promoted.
   - Evidence: Simp/immediate.jai:349-377 (CheckInit, CheckSpace); Remap_Context.jai:20-27 (Remap_Context #expand next to remap_context proc)
 - **'#placeholder' plus '#insert'/'#poke_name' wires compile-time-computed constants and strings into a module.** **[bar]**
   - universal; 2 explorers, 2 raw records.
-  - Evidence: Metaprogram_Plugins.jai:191,194 (#placeholder PLUGIN_INIT_STRING; #insert PLUGIN_INIT_STRING); Iprof/instrument.jai:200 (#poke_name); Iprof/runtime.jai:1091 (#placeholder _init_zone_names)
+  - Evidence: Metaprogram_Plugins.jai:193,196 (#placeholder PLUGIN_INIT_STRING; #insert PLUGIN_INIT_STRING); Iprof/instrument.jai:200 (#poke_name); Iprof/runtime.jai:1092 (#placeholder _init_zone_names)
 - **Feature toggles are file-scope constant bools (e.g. 'STORE_MAPPED_FILENAMES :: false;', 'USE_MAP_FILE :: (OS == .WINDOWS)', 'USE_SIMD :: false;') gated with '#if'.** **[bar]**
   - common; 2 explorers, 2 raw records.
   - Evidence: module.jai (STORE_MAPPED_FILENAMES :: false; USE_MAP_FILE :: (OS==.WINDOWS)); Jai_Lexer/module.jai:9 (USE_SIMD :: false); Check/bindings.jai:1 (DEBUG_BINDINGS :: false)
@@ -795,13 +796,13 @@ were expensive to disprove and must not be re-promoted.
 - **Illustrative or disabled example code is kept compilable-looking under '#if false { ... }' or as commented-out lines with an invitation to uncomment, rather than deleted.**
   - occasional; 1 explorer, 1 raw record.
   - Evidence: 010_calling_procedures.jai:332 (#if false {); 013_enums.jai:259-261 (// Uncomment the specified tag); 011_context.jai:311-314
-- **Plugin-style extensibility uses nullable procedure-pointer hooks checked before calling ('if it.message it.message(...)') and anonymous struct literals '.{field=value}' for option sets.**
+- **Plugin-style extensibility uses nullable procedure-pointer hooks checked before calling ('if it.message it.message(...)') and anonymous struct literals '{field=value}' for option sets.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: Example_Plugin.jai:24-30; Default_Metaprogram.jai:395 (set_build_options_dc(.{do_output=false, write_added_strings=false}))
   - Note: how_to now teaches the dot-less `{` and `[` for untyped literals, e.g. set_build_options_dc({do_output=false}) at how_to/400_workspaces.jai:280.
-- **Compiler-facing metaprogram AST types mirror language directive names as 'Code_*' Ada_Case structs (Code_Struct, Code_If, Code_Directive_Place); deprecating a directive removes its matching Code_* type.**
+- **Compiler syntax tree types use `Code_` names, such as `Code_Struct`, `Code_If`, and `Code_Directive_Import`.**
   - common; 1 explorer, 1 raw record.
-  - Evidence: CHANGELOG.txt:749 (Code_Directive_Place in Compiler.jai); CHANGELOG.txt:2034 (Code_If for #if/ifx); CHANGELOG.txt:646 (Code_Node)
+  - Evidence: `Compiler/Compiler.jai:958,1248,1321`. `Code_Directive_Place` disappeared with `#place` (`CHANGELOG.txt:749`).
 - **'#code { ... }' blocks are passed to AST visitor/traversal procedures.**
   - common; 1 explorer, 1 raw record.
   - Evidence: Codex/metrics.jai:13 (visit_pre_and_postorder(tc.expression, #code {...}))
@@ -811,7 +812,7 @@ were expensive to disprove and must not be re-promoted.
 - **'#overlay(packed)' provides union-like packing of struct fields.**
   - common; 1 explorer, 1 raw record.
   - Evidence: module.jai:156 (#overlay(packed) using unpacked: struct {...})
-- **Static lookup/mapping tables are written as typed array-of-struct-literals 'Type.[ .{...}, .{...} ]'.**
+- **Static lookup tables use typed arrays of struct literals, as in `Type.[{...}, {...}]`.**
   - common; 1 explorer, 1 raw record.
   - Evidence: windows.jai:825 (vk_to_key_code_array :: Vk_To_Key_Code.[ .{VK_LBUTTON, MOUSE_BUTTON_LEFT}, ... ])
   - Note: how_to now teaches the dot-less `{` and `[` for untyped literals.
@@ -821,9 +822,9 @@ were expensive to disprove and must not be re-promoted.
 - **Generic dispatch is done by providing multiple type-specific procedure overloads (matched by argument type) rather than a single generic dispatcher.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: RadixSort.jai:65,74,83 (three 'sort ::' overloads for *u32/*u64/*float)
-- **'$$ param' detects whether an argument is a compile-time constant.**
+- **`$$` makes a parameter optionally constant. Test it with `is_constant`.**
   - occasional; 1 explorer, 1 raw record.
-  - Evidence: String/module.jai:780 (to_lower_in_place :: ($$ s: string))
+  - Evidence: `String/module.jai:780-781`, `how_to/551_things_that_are_constant.jai:20-35`.
 - **Directory-tree recursion is done with a local nested 'visitor' procedure plus a typed user_data struct passed through a polymorphic visit_files ('user_data: $T'), rather than closures.**
   - common; 1 explorer, 1 raw record.
   - Evidence: module.jai:49-79 (Args struct; visitor :: (info: *File_Visit_Info, args: *Args)); os/posix.jai:60 (user_data: $T)
@@ -845,7 +846,7 @@ were expensive to disprove and must not be re-promoted.
 - **An init macro (e.g. CheckInit) is called at the top of every public entry point so no explicit user-called init function is needed.**
   - universal; 1 explorer, 1 raw record.
   - Evidence: Simp/immediate.jai:349-362 (CheckInit :: () -> Scope #expand { if !context.simp per_thread_init(); ... }); module.jai:155,178,206,224 (using CheckInit(); at top of #scope_export procs)
-- **Macros are declared with '#expand #no_debug'.**
+- **Some macros add `#no_debug` to `#expand`. See the count under anti-conventions.**
   - common; 1 explorer, 1 raw record.
   - Evidence: module.jai:63-65 (#expand #no_debug on dummy macros)
 - **Operator overloads (e.g. 'operator[]') are provided for ergonomic element access on structs.**

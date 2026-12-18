@@ -2,21 +2,14 @@
 // Verify: jai conventions.jai && ./conventions   (prints "conventions: OK")
 // Core language: see language.jai. Metaprogramming: see metaprogramming.jai.
 //
-// Source: a 50-agent sweep of /opt/jai (compiler beta 0.2.030, 2 July 2026) mined 761
-// evidenced records; semantic dedup produced 237 distinct conventions (full record in
-// findings.md). This file teaches only the promoted core: prevalence universal or
-// common AND corroborated by two or more explorers (or adversarially confirmed). The
-// comments teach; the code exemplifies. Behaviour-backed claims are asserted.
-//
-// These describe the STANDARD LIBRARY's house style, not a mandate. Where a claim was
-// tested and found weaker than the sweep reported, it appears under Anti-conventions
-// with the refuting count, so it is never re-promoted.
+// See findings.md for the original survey and the beta 0.3.003 evidence.
+// Anti-conventions lists exceptions to the common patterns below.
 
 // ---------------------------------------------------------------- Naming.
 
 // Casing carries meaning:
 //   - lower_snake_case: procedures, variables, struct fields.
-//   - Ada_Case (Capitalized_Snake_Case): structs, enums, other types, and #expand macros.
+//   - Ada_Case (Capitalized_Snake_Case): structs, enums, and other types.
 //   - SCREAMING_SNAKE_CASE: compile-time constants, enum members, #string terminators.
 // Names are long and fully spelled out, abbreviation avoided even when verbose; a
 // sanctioned abbreviation earns an explanatory comment. Brevity scales inversely with
@@ -257,8 +250,7 @@ demo_memory_strings :: () {
 // via #load, with #module_parameters at the top; platform code splits into per-OS files
 // selected by `#if OS == .X { #load "x.jai"; }`. A helper used by only one procedure
 // nests inside it; a single-use import is scoped locally to the procedure that needs it.
-// In how-to/example files main() is a thin driver at the bottom calling demos in
-// sequence, printing a banner before each — exactly the shape of main() below.
+// In tutorial files main() often calls a sequence of demos.
 // Command-line arguments are a plain options struct parsed by parse_arguments(T), help
 // attached via @"?..." notes; a hand-rolled metaprogram instead walks args with a cursor
 // loop, log_error + return false on a bad argument.
@@ -285,11 +277,11 @@ demo_program_structure :: () {
 // is constrained with a `#modify { ... }` block returning bool, or structurally with
 // `$T/interface Struct`, or to a set with `$T/.[a, b]`. Compile-time invariants use
 // #assert. Feature and platform variation selects code with `#if` (OS/CPU chains guarding
-// #load, ending in `#assert false "Unsupported..."`; file-scope bool toggles). Code
-// generation builds source as a string and splices it with `#insert` — the confirmed
-// idiom is a String_Builder in an `#insert -> string` block reading type_info(T).
-// #expand macros use Ada_Case/PascalCase. Export names with #scope_bind and import them
-// at the call site with using. A for_expansion binds it and it_index into the compiler's
+// #load, ending in `#assert false "Unsupported..."`; file-scope bool toggles).
+// #insert splices generated source into the program. See metaprogramming.jai.
+// Both push_allocator and Walk_Table are macros. Look for #expand in the declaration.
+// Export names with #scope_bind and import them at the call site with using.
+// A for_expansion binds it and it_index into the compiler's
 // iterator scope and inserts the loop body with #insert,scope(body_scope).
 // Notes (@Tag after a declaration) are machine-readable metadata; @test marks
 // in-file tests. Modules expose config via #module_parameters; per-thread state is added
@@ -301,10 +293,10 @@ double_each :: (arr: [] $T)
     for * arr  it.* *= 2;
 }
 
-// #insert -> string codegen: build source with a String_Builder over type_info(T).
+// #run below bakes the field names into a string.
 field_names :: ($T: Type) -> string {
     builder: String_Builder;
-    info := cast(*Type_Info_Struct) T;
+    info := type_info(T);
     for info.members {
         if it_index  append(*builder, ",");
         append(*builder, it.name);
@@ -372,7 +364,7 @@ demo_documentation :: () {
 //     genuine idiom (72 hits) but only 4 of 12 functions returning [..] use temp.
 //   - get_quoted_command_string(args,, temp) for log-only strings: 6 uses in Process,
 //     contradicted within the same module.
-//   - #no_debug on macros is niche: 16/259 #expand sites (~6%), not a convention.
+//   - Few #expand macros use #no_debug. See findings.md for the count.
 //   - "Validation belongs in #modify, never an assert in the generator" does not hold:
 //     Objective_C asserts inside its #insert -> string generator.
 
