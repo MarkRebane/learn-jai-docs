@@ -1,8 +1,8 @@
 // Jai build system: a build program is ordinary Jai run at compile time by #run.
 // It creates workspaces (separate compilation environments), sets their options,
 // adds source, and observes/edits the target program through compiler messages.
-// It also builds the siblings language.jai and metaprogramming.jai (exes in bin/) and
-// cross-compiles wasm.jai to WebAssembly (bin/wasm/, servable in a browser).
+// It builds language.jai, metaprogramming.jai, and conventions.jai in bin/.
+// It also cross-compiles wasm.jai to WebAssembly in bin/wasm/.
 // Verify: jai build.jai && ./bin/target && ./bin/language && ./bin/metaprogramming && ./bin/conventions
 //         jai build.jai - verbose release    (arguments after '-' go to the build program)
 // Core language: see language.jai. In-program metaprogramming: see metaprogramming.jai.
@@ -174,7 +174,7 @@ build :: () {
     // The build program itself should produce no executable.
     set_build_options_dc({do_output=false});
     // Plain `jai file.jai` is itself driven by a replaceable metaprogram:
-    // modules/Default_Metaprogram.jai; substitute yours with `jai --- meta My_Metaprogram`.
+    // modules/Default_Metaprogram.jai. Replace it with `jai file.jai --- meta My_Metaprogram`.
 }
 
 #import "Basic";

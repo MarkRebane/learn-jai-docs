@@ -1,17 +1,14 @@
 # learn-jai-docs
 
-This repository teaches the Jai programming language to an LLM with terse, runnable examples.
-
-Jai is unreleased, and no model holds it in its training data.
-This repository carries examples of the language.
-Each example compiles and asserts its own claims.
-The tools in `tools/` generate the standard library reference from the compiler that you install.
+These runnable examples teach Jai to language models. Start with [language.jai](language.jai).
+The tools generate the standard library reference from your Jai installation.
 
 ## Requirements
 
-Install a Jai compiler, and put it on the PATH.
-The last verification used beta 0.3.003 on Linux.
-No other software is necessary.
+Use Jai **beta 0.3.003** with its matching `modules/` and `examples/wasm/` directories.
+Put `jai` on your `PATH`. The latest verification used Windows.
+See the compiler's `README.txt` for platform prerequisites. On Windows, the native
+build needs the Windows SDK and Visual C++ libraries.
 
 ## Build and run the examples
 
@@ -32,19 +29,24 @@ No other software is necessary.
        ./bin/conventions
 
    Each program prints `<name>: OK`, then exits with status 0.
-   If an assert fails, the example states a wrong claim about Jai.
+   To test the optimized build, run `jai build.jai - release` and repeat this step.
 
 4. Check the WebAssembly output.
 
-       head -c4 bin/wasm/main.wasm      # \0asm
+   The first four bytes of `bin/wasm/main.wasm` must be `00 61 73 6d`.
 
-To run the WebAssembly program, serve the `bin/wasm/` directory, e.g. with `python3 -m http.server` on port 8000.
-Then open the page in a browser.
-A `file://` URL does not work, because the page must fetch `main.wasm`.
-Use a browser that supports WebAssembly Memory64. Microsoft Edge 158 runs the example with its default settings.
+       head -c4 bin/wasm/main.wasm | od -An -tx1                 # Unix
+       Format-Hex -Path bin/wasm/main.wasm -Count 4              # PowerShell 7
+
+To run the WebAssembly program, serve `bin/wasm/` over HTTP. With Python 3, run this from the repository root.
+
+    python3 -m http.server 8000 --bind 127.0.0.1 --directory bin/wasm
+
+Open [the local page](http://127.0.0.1:8000/) in a browser with WebAssembly Memory64 support.
+The page fetches `main.wasm`, so opening `index.html` via `file://` fails.
 The console logs `numbers: [10, 20, 30]`, and the page shows two messages, the second in red.
 
-Each example except `wasm.jai` also compiles alone.
+`language.jai`, `metaprogramming.jai`, and `conventions.jai` also compile alone.
 
     jai language.jai && ./language
 
