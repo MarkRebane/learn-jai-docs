@@ -151,7 +151,7 @@ must_be_a_call :: (call := #caller_code) #expand {
         assert(nodes.kind == .PROCEDURE_CALL);
         builder: String_Builder;
         print_expression(*builder, nodes);      // Turn a tree back into source text.
-        assert(builder_to_string(*builder) == "must_be_a_call()");
+        assert(builder_to_string(*builder,, temp) == "must_be_a_call()");
     }
 }
 
@@ -228,7 +228,7 @@ plain_global: int;
 demo_no_reset :: () {
     assert(baked_table[3] == 4);        // Survived from compile time.
     assert(plain_global == 0);          // Reset; the #run's write is gone.
-    // Pointers do not survive the transition: compile-time addresses are meaningless at runtime.
+    // #no_reset preserves raw pointer values. Rebuild those links at runtime.
 }
 
 // ---------------------------------------------------------------- main.

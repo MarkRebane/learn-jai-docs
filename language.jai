@@ -23,12 +23,14 @@ demo_values :: () {
     // Literal defaults: s64, float32, string, bool.
     #assert(type_of(1) == s64 && type_of(3.0) == float32);
 
-    // Numeric casts are explicit and range-checked; cast,no_check truncates.
+    // Widening is implicit when the destination covers the source range.
+    // Debug builds check narrowing integer casts. Our release build disables that check.
     big: u16 = 300;
-    small := cast,no_check(u8) big;     // 44. Plain cast(u8) would trap at runtime.
+    wide: u32 = big;
+    small := cast,no_check(u8) big;     // Keep the low 8 bits.
     auto_cast_works: u64 = xx count;    // xx casts to whatever the context wants.
-    assert(small == 44 && auto_cast_works == 2 && size_of(u16) == 2);
-    #if false { trap := cast(u8) big; } // Runtime error: value does not fit.
+    assert(wide == 300 && small == 44 && auto_cast_works == 2 && size_of(u16) == 2);
+    #if false { trap := cast(u8) big; } // Fails with cast bounds checks enabled.
 
     shifted := 1 << 4;                  // Bit shifts.
     assert(shifted >> 2 == 4);
@@ -76,7 +78,7 @@ demo_enums :: () {
     abilities &= ~.SWIMS;
     assert(abilities & .FLIES && !(abilities & .SWIMS));
 
-    assert(enum_names(Entity_Kind).count == 3);        // Compile-time enum introspection.
+    assert(enum_names(Entity_Kind).count == 3);        // Reads the enum's type info.
     assert(enum_values_as_s64(Entity_Kind)[2] == 2);
 }
 
@@ -175,20 +177,22 @@ demo_arrays :: () {
     none: [] int = [];                  // Empty literal: count 0, data guaranteed null.
     assert(none.count == 0 && none.data == null);
 
-    // All indexing is bounds-checked at runtime; constant indexes are checked at compile time.
+    // A fixed array with a constant index is checked at compile time.
+    // Our debug build also checks array bounds at runtime.
     #if false { trap := primes[99]; }
 }
 
 // ---------------------------------------------------------------- Strings.
 
 demo_strings :: () {
-    greeting := "hello";                // string = view of u8: count + data. Not zero-terminated.
+    greeting := "hello";                // string = byte count + data. Literals have a trailing zero.
     assert(greeting.count == 5 && greeting[0] == #char "h");
 
     slice := greeting;                  // Slice by adjusting the view; no copy.
     slice.data  += 1;
     slice.count  = 3;
     assert(slice == "ell");
+    assert(slice.data + slice.count == *greeting[4]);  // The view ends just before 'o'.
     // Strings are byte arrays; UTF-8 codepoints span multiple bytes.
 }
 
@@ -424,7 +428,7 @@ demo_memory :: () {
 
 // ---------------------------------------------------------------- Context.
 
-// Every procedure receives an implicit, per-thread context: allocator, logger, and your additions.
+// Ordinary Jai calls pass the thread's context implicitly. See #c_call below.
 #add_context demo_tag: int;
 
 log_count: int;
@@ -462,7 +466,7 @@ demo_string_building :: () {
     builder: String_Builder;            // Efficient incremental construction.
     append(*builder, "entities:");
     print_to_builder(*builder, " %-%", 1, 2);
-    assert(builder_to_string(*builder) == "entities: 1-2");
+    assert(builder_to_string(*builder,, temp) == "entities: 1-2");
 
     // print/sprint/tprint format with %; %n selects an argument by position.
     assert(tprint("%2 then %1", "a", "b") == "b then a");
@@ -543,11 +547,12 @@ demo_polymorphism :: () {
 
 // ---------------------------------------------------------------- Reflection.
 
-Opaque :: struct #type_info_none { secret: int; }   // Emits no runtime type info.
+Opaque :: struct #type_info_none { secret: int; }   // Hides members from runtime reflection.
 
 demo_reflection :: () {
     t: Type = Vector2;                  // Types are first-class values.
     assert(t == Vector2 && type_of(3) == int);
+    assert(type_info(Opaque).members.count == 0);
 
     info := type_info(Entity);          // Runtime reflection: members, offsets, sizes.
     found := false;
@@ -603,7 +608,8 @@ demo_platform :: () {
 // ---------------------------------------------------------------- Modules.
 
 // #import forms: #import "Name" (dumps exports into scope), Named :: #import "Name",
-// #import,file "one_file.jai", #import,dir "path/to/module", #load "file.jai" (textual include).
+// #import,file "one_file.jai", #import,dir "path/to/module".
+// #load "file.jai" adds a separate file scope to the same program or module.
 Math :: #import "Math";
 
 // A module can even come from a string. Module parameters configure it per import;

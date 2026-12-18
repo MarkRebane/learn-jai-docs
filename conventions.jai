@@ -236,7 +236,7 @@ demo_memory_strings :: () {
     builder: String_Builder;
     append(*builder, "entities: ");
     print_to_builder(*builder, "%-%", 1, 4);
-    assert(builder_to_string(*builder) == "entities: 1-4");
+    assert(builder_to_string(*builder,, temp) == "entities: 1-4");
 
     // A [..] array remembers the allocator set on it; temp needs no free.
     scratch: [..] int;
