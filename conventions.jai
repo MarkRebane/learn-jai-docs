@@ -154,20 +154,11 @@ demo_control_flow :: () {
 
 // ---------------------------------------------------------------- Error handling & logging.
 
-// assert() is for programmer-error invariants and preconditions only, never user-facing
-// errors — used liberally, usually with a %-formatted message naming the offending value.
-// assert(false) marks unreachable branches and unsupported platforms. Fallible procedures
-// return a bool success/found flag (never exceptions); callers destructure and check it
-// immediately. Recoverable, user-facing failures go to log_error() with contextual detail
-// and a benign sentinel/false return, degrading rather than aborting — log_error is the
-// sole error channel in library code, its messages full %-interpolated sentences ending
-// in \n, naming the failing operation and its parameters so the user can act. Top-level
-// programs exit(1) after logging; library code returns false. Logging routes through
-// context.logger; a custom logger is installed by saving and restoring the old one. On an
-// OS-call failure, fetch the code via System.get_error_value_and_string(), log both code
-// and string, clean up handles, then return false. Metaprograms report via
-// compiler_report. Severity may be a `flags` argument to log(); known gaps are flagged in
-// @Incomplete / @Robustness comments rather than handled.
+// Use assert for invariants. Return the status first so callers taking one result
+// get the status. Check the order on existing library calls.
+// log_error names the failed operation and its arguments. The final newline is optional.
+// File logs open failures by default. Pass log_errors=false to file_open if the caller
+// needs to report the error itself. Metaprograms report errors with compiler_report.
 
 Parse_Result :: enum {
     OK;
@@ -185,9 +176,9 @@ parse_count :: (text: string) -> result: Parse_Result, value: int {
     return .OK, n;
 }
 
-captured_log: string;
 capturing_logger :: (message: string, data: *void, info: Log_Info) {
-    captured_log = copy_string(message);            // @Robustness: leaks; fine for a test.
+    messages := cast(*[..] string) data;
+    array_add(messages, copy_string(message,, temp));
 }
 
 demo_error_handling :: () {
@@ -198,20 +189,17 @@ demo_error_handling :: () {
     assert(parse_count("2x4") == .NOT_A_NUMBER);
     assert(parse_count("") == .EMPTY);
 
-    // Capture the caller's diagnostic for a failed write.
+    // A file cannot contain a child. Override the logger only for this call.
     builder: String_Builder;
     append(*builder, "unwritable");
     path := tprint("%conventions.jai/child.txt", #filepath);
-    old := context.logger;
-    context.logger = capturing_logger;
-    ok := write_entire_file(path, *builder);
-    if !ok log_error("Could not write file '%'", path);
-    context.logger = old;
+    messages: [..] string;
+    messages.allocator = temp;
+    ok := write_entire_file(path, *builder,, logger=capturing_logger, logger_data=*messages);
 
     assert(!ok);
     assert(builder_string_length(*builder) == 0);   // The failed write still resets the builder.
-    assert(contains(captured_log, "Could not write file"));
-    assert(contains(captured_log, path));
+    assert(messages.count == 1 && contains(messages[0], path));
 }
 
 // ---------------------------------------------------------------- Memory & strings.

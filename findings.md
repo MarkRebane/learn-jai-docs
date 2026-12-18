@@ -388,23 +388,24 @@ were expensive to disprove and must not be re-promoted.
   - universal; 39 explorers, 41 raw records.
   - Evidence: Array.jai:58 `assert(index >= 0, "index = %", index);`; Process/module.jai:174 `assert(exit_timeout_ms >= 0);`; Command_Line.jai:357 `assert(count >= 0); // Because we checked ... when making the members array.`; Bucket_Array.jai:83 `assert(unfull_buckets.count > 0);`; Thread/thread_group.jai:256 `assert(initted); // The user should not call shutdown if they did not init.`; Keymap/module.jai:139-140 `assert(keymap || set); assert(!(keymap && set));`; 010_calling_procedures.jai:34 `assert(name == "Fred", "Expected % but got %\n", ...)`; String/module.jai:808-809 `assert(index >= 0, "s: % index: % count: %", s, index, count);`
   - Note: The 'assert carries a message' facet and the 'assert for invariants' facet were merged as one convention (same mechanism); assert postconditions are also occasionally checked.
-- **Fallible procedures signal failure through multiple return values that include a bool success/found flag (never exceptions); callers destructure and check it immediately (e.g. `value, success := ...; if !success ...`).** **[bar]**
-  - universal; 34 explorers, 35 raw records.
+- **Return the status first when a result can be invalid. Check it before using the payload, as in `success, value := ...; if !success ...`.** **[bar]**
+  - The original survey rated the use of status flags universal (34 explorers, 35 raw records). Their position varies.
   - Evidence: os/posix.jai:142 `-> (modtime: Apollo_Time, file_exists: bool)`; String/module.jai:470 `-> (found: bool, remainder: string)`; Command_Line.jai:415 `get_next_argument -> (success: bool, value: string)`; Math/matrix.jai:837 `inverse -> (success: bool, result: Matrix4)` / :862 `return false, ident;`; Shared_Memory_Channel/module.jai:103-105 `return false, .{};`; Simple_String.jai:200 `string_to_int -> result: T, success: bool, remainder: string`; POSIX process posix.jai:424 `read_from_process -> success: bool, output_bytes, error_bytes`; CHANGELOG.txt:1744 (Hash_Table success-code-first note)
-  - Note: Flag position varies: many procs put success last, but CHANGELOG (line 754, 1744, 2298) documents an intended convention to return the success code FIRST 'so it's much harder to ignore'. Some procs return a plain bool; others return a zeroed / `.{}` / sentinel payload on failure; some use distinct flags to separate no-data from fatal (`-> (found, fatal_error, message)`). Boundary with the enum-detail and null/zero-signal sub-conventions is fuzzy; independent recount lands at 32-34 distinct explorers, within noise, so count left unchanged.
-- **Recoverable/user-facing failures are reported via log_error() with `%` formatting and contextual detail, then the procedure returns a failure flag / benign sentinel and degrades rather than raising or aborting; log_error is the sole error channel in library code.** **[bar]**
-  - universal; 24 explorers, 24 raw records.
+  - Note: Existing APIs vary. `table_find` returns the status first. `read_entire_file` returns it last. See `CHANGELOG.txt:754,1744-1748`.
+- **Library procedures often call `log_error` with the operation and its arguments, then return a failure flag.** **[bar]**
+  - The original survey rated this universal (24 explorers, 24 raw records). The temporary allocators are exceptions.
   - Evidence: os/posix.jai:11 `log_error("Unable to open file '%' for reading.\n", source);`; Command_Line.jai:342-343 `log_error("Value of argument %, '%' was not a float...", ...); success = false;`; Pool.jai:108,125 (multi-clause fix-it message); cephes.jai:1190-1191 `Basic.log_error("Argument to %() is too high: %\n", NAME, x); return 0;`; System.jai:263-264 (log_error with %, fallback return); Simp/bitmap.jai:40,54 (bool return + log_error); convert.jai:180 `log_error("Unable to write file '%'!\n", ...)`
+  - Exception: The temporary allocators call `context.logger` directly on allocation failure because formatting a log message needs temporary storage. See `Basic/Temporary_Storage_Paged_Alloc.jai:232-234` and `Basic/Temporary_Storage_Flat_Pool.jai:227-229`.
 - **assert(false) (or #assert(false)) marks unreachable branches and unsupported platforms/modes, usually with a comment or message, and is often followed by a defensive return.** **[bar]**
   - common; 10 explorers, 10 raw records.
   - Evidence: Process/posix.jai:589-590 `// Without a timeout, waitpid should never return without the child being dead.` / `assert(false);`; Reflection.jai:245 `case; assert(false); return 0;`; Pool.jai:253 `assert(false, "Multithreaded access is not supported...")`; Program_Print/module.jai:1290-1291 `assert(false); return false;`; immediate.jai:84-88 `assert(false, "Tried to immediate_flush when no shader was set.\n");`; Unmapping_Allocator/module.jai:141 `assert(false, "Create/Destroy heap are not supported ... (yet?)\n");`; 019_looping.jai:353-356 `print("THIS NEVER HAPPENS!!!\n"); assert(false);`
 - **Top-level programs, CLIs, and examples abort via exit(1) (occasionally distinct exit codes per failure) after logging, in contrast to library code which returns a failure flag and degrades.** **[bar]**
   - universal; 7 explorers, 7 raw records.
   - Evidence: examples/watch.jai:11-12 (log_error then exit(2); distinct exit codes 1-4); Default_Metaprogram.jai:247-249 `if got_error { exit(1); }`; convert.jai:162-163 `log(...); exit(1);`; email_keys.jai:37-39 `log_error("Unable to read the keys file '%'!\n", ...); exit(1);`; invaders.jai:260-263 `print(...); exit(1); // Hard-exit for now.`; dump_binary_file.jai:28-32 `if !success { log_error(...); exit(1); }`
-- **log_error messages are full sentences, %-interpolated, ending in `\n`, and are frequently user-actionable (naming the fix or a diagnostic tool); long messages are kept in #string heredoc constants.** **[bar]**
-  - universal; 6 explorers, 6 raw records.
+- **`log_error` messages often suggest a fix or a diagnostic tool. Long messages can use `#string`. The final newline is optional.** **[bar]**
+  - The original survey rated trailing newlines universal (6 explorers, 6 raw records). The logging tutorial allows either form.
   - Evidence: Pool.jai:108,125 (multi-clause fix-it message); Flat_Pool.jai:215 `In Flat_Pool, VirtualAlloc MEM_COMMIT failed with code %: %`; Unmapping_Allocator/module.jai:239-241 `Invalid pointer % ... You could enable MEMORY_DEBUGGER...\n`; convert.jai:180 (message ending `!\n`); gui active_widgets.jai:130-152 `WIDGET_ERROR_MESSAGE :: #string DONE ...`
-  - Note: Contrast: one explorer (ab74, logging tutorial) reports that log() calls through context.logger OMIT the trailing newline because the logger backend appends it — see the logging-infrastructure convention.
+  - Evidence: `how_to/350_logging.jai:224-232` assigns missing newlines to the logger.
 - **Compile-time-known invariants use #assert (optionally with a message); misuse detectable at compile time uses `#if is_constant(x) #assert false "..."`.** **[bar]**
   - universal; 6 explorers, 6 raw records.
   - Evidence: Hash_Table.jai:151 `#assert(!(flags & .REVERSE));`, :313 `#assert table.LOAD_FACTOR_PERCENT < 100;`; String/module.jai:781 `#if is_constant(s) #assert false "You cannot call to_lower_in_place on constant strings...";`; Random.jai:224 `#assert (RANDRANGE & MASK) == 0;`; Bit_Array.jai:81 `#assert(flags == 0);`; RadixSort.jai:234 `#assert(bucket_count == 1 || ...);`; how_to 160:397 `#assert names_are_consonanty(type_info(T)) "Must pass only...";`
@@ -438,7 +439,7 @@ were expensive to disprove and must not be re-promoted.
 - **Error logging can be suppressed by callers who expect failure, either via a context flag or a per-call parameter.** **[bar]**
   - common; 2 explorers, 2 raw records.
   - Evidence: Print.jai:177-181 `if context.print_style.log_runtime_errors { log_error(...) } assert(false);`; unix.jai:26 (log_error gated behind a `log_errors := true` parameter)
-  - Note: Two mechanisms observed: a context field (context.print_style.log_runtime_errors) and a boolean proc parameter defaulting true.
+  - Note: `file_open` now logs by default on all platforms. Pass `log_errors=false` to report the failure yourself. See `CHANGELOG.txt:20-21`, `File/windows.jai:21,34-37`, and `File/unix.jai:7,25-28`.
 - **Log/error messages are prefixed with a bracketed module tag (e.g. [Iprof], [Autorun], [Codex]).** **[bar]**
   - common; 2 explorers, 2 raw records.
   - Evidence: Iprof/options.jai:35 `log_error("[Iprof] Command line: Argument to -min_size...")`; Codex/write.jai:203 `log("[Codex] Writing file '%'.\n", filename)`; Autorun.jai:39 `log("[Autorun] Running: %\n", ...)`
@@ -471,9 +472,9 @@ were expensive to disprove and must not be re-promoted.
 - **`#modify` blocks reject a polymorph by returning false plus a second string return value describing the failure to the user.**
   - occasional; 1 explorer, 1 raw record.
   - Evidence: how_to 170:266 `case; return false, "Unsupported argument type to multiply_add.";`; how_to 170:404 `return Width >= Height, "Width of a Bitmap must be >= Height.";`
-- **Logging routes through context.logger; a custom logger is installed by saving the old logger/logger_data, setting new ones, and restoring in a defer (or via push_context with a copied context), and log() callers omit the trailing newline (the backend appends it).**
+- **`log` calls `context.logger`. Override `logger` and `logger_data` for one call with `,,`, or for a block with `push_context`.**
   - common; 1 explorer, 1 raw record.
-  - Evidence: how_to/350_logging.jai:56-71,129-147,222-235
+  - Evidence: `how_to/225_comma_comma.jai:92`, `how_to/350_logging.jai:56-71,129-147,222-235`.
 
 ## Memory & strings
 
