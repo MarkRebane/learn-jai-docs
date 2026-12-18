@@ -353,7 +353,7 @@ demo_using :: () {
 
 // ---------------------------------------------------------------- Memory.
 
-// Allocation goes through context.allocator, so policy is swappable without changing APIs.
+// This fixed arena serves allocations that need at most 8-byte alignment.
 Arena :: struct {
     buffer: [4096] u8;
     used:   s64;
@@ -362,13 +362,16 @@ Arena :: struct {
 arena_allocator_proc :: (mode: Allocator_Mode, size: s64, old_size: s64,
                          old_memory: *void, allocator_data: *void) -> *void {
     arena := cast(*Arena) allocator_data;
+    if size < 0 return null;
     if #complete mode == {
-        case .ALLOCATE; #through;
         case .RESIZE;
+            if size <= old_size return old_memory;
+            #through;
+        case .ALLOCATE;
+            if size > arena.buffer.count - arena.used return null;
             result := arena.buffer.data + arena.used;
-            arena.used += size;
-            assert(arena.used <= arena.buffer.count);
-            if old_memory memcpy(result, old_memory, old_size);
+            arena.used += (size + 7) & ~7;         // Keep the next slot 8-byte aligned.
+            if mode == .RESIZE && old_memory memcpy(result, old_memory, old_size);
             return result;
         case .FREE;     // The arena frees everything at once; individual frees are no-ops.
         case .STARTUP; case .SHUTDOWN; case .THREAD_START; case .THREAD_STOP;
@@ -399,8 +402,15 @@ demo_memory :: () {
     arena: Arena;
     {
         push_allocator(arena_allocator_proc, *arena);
+        byte := New(u8);
+        byte.* = 42;
+        grown := cast(*u8) realloc(byte, 9, 1);
+        assert(grown && grown.* == 42 && cast(u64) grown % 8 == 0);
+        assert(realloc(grown, 1, 9) == grown);
+        used := arena.used;
+        assert(!alloc(arena.buffer.count) && arena.used == used);
         arena_entity := New(Entity);
-        assert(arena.used >= size_of(Entity));
+        assert(arena_entity.health == 100 && arena.used >= used + size_of(Entity));
     }
 
     // Temporary storage: linear allocator reset in bulk; `temp` is its Allocator value.
