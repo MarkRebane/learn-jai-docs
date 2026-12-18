@@ -5,7 +5,7 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | Module | What | When |
 |---|---|---|
 | Adpcm | Encodes and decodes IMA ADPCM audio data. | Use to compress or decompress ADPCM audio samples for playback. |
-| Android | Provides bindings and app-lifecycle glue (JNI, camera, media, GLES) for targeting Android. | Android-only; not documented on this Linux host. |
+| Android | Provides Android bindings for JNI, the camera, media, and GLES. | Use to handle Android app lifecycle events or call platform APIs. |
 | Atomics | Provides atomic memory operations: load, store, add, swap, and bitwise ops. | Use for lock-free data sharing between threads. |
 | Autorun | A metaprogram plugin that runs the compiled program once compilation succeeds. | Use to skip a manual run step after each build. |
 | Base64 | Encodes and decodes Base64 and Base64URL strings. | Use to convert binary data to and from a text-safe form. |
@@ -23,13 +23,13 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | Command_Line | Parses command-line arguments into a typed struct and tracks which fields the user set. | Use to build a program's command-line interface. |
 | Compiler | Exposes the compile-time compiler API, including Build_Options and workspace messages. | Use to write metaprograms that inspect or control compilation. |
 | Crc | Computes a 64-bit CRC checksum of a string. | Use to checksum or fingerprint data. |
-| Curl | Provides bindings to libcurl for network transfers. | Not documented on this Linux host. |
+| Curl | Provides bindings to libcurl. | Use to send HTTP requests or transfer files. |
 | Debug | Provides debugging aids: debugger attachment, breakpoints, backtraces, and crash/minidump handling. | Use to add crash handling, asserts, or programmatic breakpoints to a program. |
 | Deep_Copy | Recursively copies a value's data, including pointers and strings, into a fresh allocation. | Use to duplicate a data structure without sharing memory with the original. |
 | Default_Allocator | Implements Jai's default heap allocator, with optional bounds and argument checks. | Use as the program's standard allocator, or as a base for a custom one. |
 | Default_Metaprogram | The metaprogram that runs by default when compiling a Jai program, handling arguments and plugins. | Read to understand the default build process, or copy it to build a custom metaprogram. |
-| Example_Plugin | A skeleton plugin showing how to hook the default metaprogram's `-plug` option. | Use as a starting template when writing a custom compile-time metaprogram plugin. |
-| File | Wraps the C `FILE` handle for basic file open, read, write, seek, and delete operations. | Use for simple, low-level file I/O and path manipulation. |
+| Example_Plugin | Demonstrates the default metaprogram's plugin hooks. | Add `+Example_Plugin` after the source filename to trace compiler messages. |
+| File | Wraps native file handles on Windows and C streams on Unix. | Use to read or write whole files or seek within an open file. |
 | File_Utilities | Utilities for reading, writing, copying, and visiting files and directories. | Use for higher-level file and directory operations beyond basic open/read/write. |
 | File_Watcher | Watches directories (recursively) and reports add, modify, and move events. | Use to react to filesystem changes, such as for live-reloading. |
 | Flat_Pool | A simpler pool allocator that reserves virtual address space and commits it as it grows. | Use for fast bulk allocation when you want simpler semantics than the original Pool. |
@@ -40,7 +40,7 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | GetRect_LeftHanded | A variant of GetRect using a left-handed (y-down) coordinate system. | Use in place of GetRect when rendering is y-down (screen-space). |
 | Hash | Hash functions for short strings and small data types, including FNV-1a. | Use for quick hashing of small keys, such as before storing them in a Hash_Table. |
 | Hash_Table | A hash table that stores all entries in one contiguous array for good lookup performance. | Use as the general-purpose key/value map for most programs. |
-| Ico_File | Creates .ico files from image data. | Windows-only; not documented on this Linux host. |
+| Ico_File | Creates ICO files from image data. | Use to turn a pixel buffer into a Windows icon. |
 | Icon | A metaprogram plugin that sets an executable's icon from an .ico file. | Use with `+Icon -icon filename.ico` to embed an icon without writing your own metaprogram. |
 | ImGui | Bindings for Dear ImGui. | Use for a full-featured immediate-mode debug or tool UI. |
 | Input | Platform-independent input handling for keyboard, mouse, and window events. | Use to read and dispatch user input events. |
@@ -51,14 +51,14 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | Linux | Raw Linux bindings for epoll, inotify, io_uring, and other syscalls. | Use for low-level, Linux-specific system programming. |
 | MacOS_Bundler | Creates a macOS app bundle, including icon conversion and Info.plist generation. | Use when packaging a program as a distributable macOS .app. |
 | Machine_X64 | Routines specific to 64-bit x86 (x64) machines, including CPU feature detection. | Use for architecture-specific code that needs x64 instruction capabilities. |
-| Mail | Sends plain-text or HTML e-mail, with optional CC, BCC, and attachments. | Not documented on this Linux host. |
+| Mail | Sends plain-text or HTML email with optional attachments. | Use `mail_send` for blocking SMTP delivery. |
 | Math | Vector, matrix, and quaternion types and general math procedures. | Use for general-purpose 2D/3D math, such as graphics and geometry code. |
 | Memory | Low-level memory copy and allocation-related routines. | Use for manual memory manipulation below the level of an allocator. |
-| Metal | Provides Metal API bindings for macOS. | Apple-only; not documented on this Linux host. |
+| Metal | Provides Metal API bindings. | Use for GPU rendering or compute on Apple platforms. |
 | Metaprogram_Plugins | Generates code to initialize an array of Metaprogram_Plugins from plugin names. | Use when writing a custom metaprogram that loads multiple compiler plugins by name. |
 | Minimal_Metaprogram | Provides a minimal metaprogram that skips message interception and most command-line arguments. | Use as a simpler starting point than Default_Metaprogram for writing your own metaprogram. |
 | MojoShader | Binds the MojoShader shader-translation library. | Use when parsing or cross-compiling HLSL/Direct3D shaders in a Jai program. |
-| Objective_C | Wraps the Objective-C runtime for interacting with macOS APIs like NSEvent and NSTimer. | Apple-only; not documented on this Linux host. |
+| Objective_C | Wraps the Objective-C runtime. | Use to send messages to macOS objects such as NSEvent and NSTimer. |
 | Overwriting_Allocator | Wraps an allocator so freed memory is overwritten with a byte pattern. | Use to catch use-after-free bugs cheaply during debugging. |
 | PCG | Implements the PCG random number generator. | Use in place of Random when you need PCG's statistical quality or explicit generator state. |
 | POSIX | Binds the POSIX API shared by Jai's Unix-based targets. | Use for low-level, cross-Unix system calls not covered by higher-level modules. |
@@ -68,7 +68,7 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | Print_Color | Wraps OS console color and style escape codes. | Use to print colored or styled text to the terminal. |
 | Print_Vars | Prints expressions alongside their names, types, and values. | Use for quick, labeled debug logging of variables and expressions. |
 | Process | Starts and manages other programs in a cross-platform way. | Use to launch subprocesses and read or write their pipes. |
-| Program_Print | Prints a compiled program's declarations as source-like text. | Use as a metaprogram plugin (-plug Program_Print) to dump or inspect generated code. |
+| Program_Print | Prints typechecked declarations as Jai source. | Add `+Program_Print` after the source filename to inspect the resulting `pp_*.txt` files. |
 | Project_Generator | Generates Visual Studio solution files for a Jai program. | Use when you want Visual Studio project files for debugging or building a Jai program. |
 | Protocol_For_Memory_Visualization | Defines the wire protocol for streaming allocation data to a memory visualizer. | Use when building or interfacing with a tool that visualizes a program's memory usage. |
 | RadixSort | Sorts arrays of u32 or u64 keys by radix sort, returning index order. | Use for fast, stable sorting of large integer or integer-keyed arrays. |
@@ -102,32 +102,32 @@ Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>
 | Wav_File | Parses WAV audio file headers. | Use when reading WAV audio file data. |
 | Window_Creation | Provides platform-independent routines for creating and sizing windows. | Use when opening an OS window for rendering or input. |
 | Window_Type | Defines the Window_Type alias used by Windows, X11, and similar modules. | Use when you need Window_Type without importing a full platform window module. |
-| Windows | Provides Windows API bindings. | Windows-only; not documented on this Linux host. |
-| Windows_Registry | Provides a Windows registry API interface. | Windows-only; not documented on this Linux host. |
-| Windows_Resources | Manages resource IDs, such as icons and manifests, for Windows executables. | Windows-only; not documented on this Linux host. |
-| Windows_Utf8 | Converts strings between wide and UTF-8 encodings for the Windows API. | Windows-only; not documented on this Linux host. |
+| Windows | Provides Windows API bindings. | Use to call Win32 directly. |
+| Windows_Registry | Binds the Windows registry API. | Use to enumerate registry keys or query values. |
+| Windows_Resources | Manages resources in Windows executables. | Use to embed an icon or add an application manifest. |
+| Windows_Utf8 | Converts between UTF-8 and Windows wide strings. | Use to pass Jai strings to wide-character Win32 APIs or read their results. |
 | X11 | Provides X11 (Xlib) protocol bindings. | Use when writing Linux window and display code directly against Xlib. |
 | Xar | Implements the Xar exponential array, giving stable pointers, easy iteration, and constant-time random access. | Use when you need a growable array with stable element pointers and a compile-time capacity limit. |
 | Zip_File_Directory | Loads the table of contents (central directory) of a zip file. | Use when you need to read a zip archive's entry list without full zip support. |
-| d3d11 | Provides Direct3D 11 API bindings. | Windows-only; not documented on this Linux host. |
-| d3d12 | Provides Direct3D 12 API bindings. | Windows-only; not documented on this Linux host. |
-| d3d_compiler | Provides bindings for the D3DCompiler shader-compiling API. | Windows-only; not documented on this Linux host. |
+| d3d11 | Provides Direct3D 11 API bindings. | Use to render through a D3D11 device and its device context. |
+| d3d12 | Provides Direct3D 12 API bindings. | Use to record and submit D3D12 command lists. |
+| d3d_compiler | Binds the Direct3D shader compiler. | Use to compile HLSL with `D3DCompile`. |
 | debug_info | Parses debug information in DWARF or CodeView format. | Use when analyzing types and source line information emitted by Jai or other compilers. |
-| dxc_compiler | Provides bindings for the DirectXShaderCompiler (DXC). | Windows-only; not documented on this Linux host. |
-| dxgi | Bindings for DXGI (DirectX Graphics Infrastructure). | Windows-only; not documented on this Linux host. |
+| dxc_compiler | Binds the DirectX Shader Compiler (DXC). | Use to compile HLSL for Shader Model 6. |
+| dxgi | Provides DirectX Graphics Infrastructure bindings. | Use to enumerate graphics adapters or create swap chains. |
 | executable_formats | Parses COFF, ELF, and Mach-O executables and object files, plus AR, Apple Universal Binary, and TBD package formats. | Use to inspect Jai backend output or to build debuggers and other system tools. |
 | freetype | Bindings for FreeType 2.12.1, a font rasterization and glyph outline library. | Use to load fonts and rasterize glyphs for text rendering. |
 | freetype-2.12.1 | Deprecated alias that re-exports the "freetype" module for old import names. | Use only for backward compatibility; import "freetype" directly instead. |
 | generate_c_header | Generates a C header file from a Jai program's exported types and procedures. | Use when building a C-compatible API for a Jai library. |
-| linux_build | Build plugin that cross-compiles Jai programs for Linux with a bundled Clang toolchain. | For cross-compiling from Windows; not documented on this Linux host. |
+| linux_build | Cross-compiles Jai programs for Linux with a separate Clang toolchain. | Use `+linux_build` on Windows after installing the toolchain described in `linux_build.jai`. |
 | lz4 | Bindings for LZ4, a fast compression library. | Use to compress or decompress data quickly at low CPU cost. |
-| macOS | Bindings for macOS kernel, Mach, CoreFoundation, and kevent APIs, plus CFString helpers. | macOS-only; not documented on this Linux host. |
+| macOS | Binds Mach, CoreFoundation, and other macOS APIs. | Use for macOS system calls or CFString conversions. |
 | md5 | Computes an MD5 hash of a string. | Use for simple checksums, not security-sensitive hashing. |
 | meow_hash | Port of Meow Hash, a fast non-cryptographic hash function. | Use to hash large buffers quickly; not for security. |
 | meshoptimizer | Bindings for meshoptimizer, a library for optimizing and simplifying 3D meshes. | Use to cut mesh vertex/index counts and improve GPU cache and overdraw performance. |
-| nvidia_aftermath | Bindings for NVIDIA Aftermath, a GPU crash-dump diagnostics library. | Windows-only; not documented on this Linux host. |
+| nvidia_aftermath | Binds NVIDIA Aftermath. | Use to collect GPU crash dumps for debugging. |
 | pl_mpeg | Port of PL_MPEG, a single-file MPEG-1 video and MP2 audio decoder. | Use to decode and play simple video files without external codec libraries. |
-| radeon_gpu_analyzer | Binds AMD's Direct3D shader analyzer API. | Use to inspect compiled shader statistics and disassembly on Radeon GPUs. |
+| radeon_gpu_analyzer | Binds AMD's Direct3D shader analyzer API. | To inspect Radeon shaders, first supply the `d3d12_agility_sdk` module missing from beta 0.3.003. |
 | rpmalloc | Bindings for rpmalloc, a fast lock-free general-purpose memory allocator. | Use as a drop-in allocator for multithreaded programs needing low allocation overhead. |
 | stb_image | Bindings for stb_image, a library for loading images such as JPEG, PNG, and BMP. | Use to load image files or in-memory buffers into pixel data. |
 | stb_image_resize | Bindings for stb_image_resize, a library for resizing images. | Use to scale image pixel data with control over filter and colorspace. |

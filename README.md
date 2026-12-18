@@ -52,17 +52,13 @@ This command writes the executable to the repository root, not to `bin/`.
 
 ## Generate and verify the module reference
 
-`modules/README.md` lists each standard library module.
-It gives one sentence on the function of the module, and one sentence on when to use it.
-The repository holds this file.
-It does not hold the per-module signature files.
-Those files belong to one compiler version and one host operating system.
+[The module index](modules/README.md) lists each module and when to use it.
+Git ignores the generated signatures because they depend on the compiler version and host OS.
 
 1. Generate the signature files.
 
        jai tools/generate_module_docs.jai - modules
 
-   The command takes approximately 30 seconds.
    It writes one file per module, e.g. `modules/beta-0.3.003-linux/Basic.md`.
    The directory name gives your compiler version and operating system.
    The generator keeps the directory of an earlier compiler version.
@@ -71,7 +67,7 @@ Those files belong to one compiler version and one host operating system.
    The generator writes a stub for each of these modules, then continues.
    Look for the line `[generate_module_docs] done` in place of the exit status.
 
-2. To generate one module only, name the module.
+2. To update selected modules, name them.
 
        jai tools/generate_module_docs.jai - Basic Math
 
@@ -82,7 +78,7 @@ Those files belong to one compiler version and one host operating system.
    The command compares the generated files against the modules that you install.
    It confirms that `modules/README.md` names each module.
    It also checks a sample of the known API, e.g. `print` and `Vector3`.
-   Each failure prints as a `FAIL:` line, and the command exits with status 1.
+   A failed check prints a `FAIL:` line and makes the command exit with a nonzero status.
 
 4. To generate and then verify in one step, add the `regen` argument.
 

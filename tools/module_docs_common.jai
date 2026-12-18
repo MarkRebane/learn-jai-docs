@@ -6,14 +6,12 @@
   directory is called, and which modules are importable; keeping that
   agreement in one file is the point of this file.
 
-  #loaded, not #imported: a loaded file inherits the loader's imports, so
-  each loader must #import Basic, Compiler, File, File_Utilities and String.
+  #load shares the module scope. Both tools import Basic, Compiler, File,
+  File_Utilities and String there.
 
   Paths here are always forward-slashed, including on Windows. Every path
   this toolchain handles comes from compiler_get_base_path, #filepath or
-  visit_files, and all three yield '/' on every platform; the generated .md
-  text must also be identical across hosts. So never rely on String's
-  PATH_SEPARATOR default.
+  visit_files. Keep '/' in generated paths regardless of PATH_SEPARATOR.
  */
 
 // The standard library of the compiler running this program. compiler_get_base_path
