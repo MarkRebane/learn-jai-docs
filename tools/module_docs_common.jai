@@ -74,11 +74,11 @@ strip_modules_prefix :: (path: string) -> string {
 
 // Lines of a text file, without line terminators: '\r' is stripped so checks
 // behave the same on a CRLF checkout. Returns false if the file is unreadable.
-read_lines :: (path: string) -> lines: [] string, ok: bool {
+read_lines :: (path: string) -> ok: bool, lines: [] string {
     contents, ok := read_entire_file(path);
-    if !ok return [], false;
+    if !ok return false, [];
 
     lines := split(contents, "\n");
     for * lines  it.* = trim_right(it.*, "\r");
-    return lines, true;
+    return true, lines;
 }

@@ -200,9 +200,10 @@ make_entity :: (kind: Entity_Kind, name: string, x := 0.0, y := 0.0) -> Entity {
     return e;
 }
 
-find :: (entities: [] Entity, name: string) -> *Entity, bool {   // Multiple return values.
-    for * entities  if it.name == name  return it, true;
-    return null, false;
+// Return the status first so a caller taking one result gets the flag.
+find :: (entities: [] Entity, name: string) -> bool, *Entity {
+    for * entities  if it.name == name  return true, it;
+    return false, null;
 }
 
 total_health :: (entities: .. Entity) -> int {  // Varargs arrive as a view.
@@ -212,9 +213,9 @@ total_health :: (entities: .. Entity) -> int {  // Varargs arrive as a view.
 }
 
 // Return values can be named and defaulted; `return` alone or by name uses the defaults.
-divide :: (a: int, b: int) -> quotient: int = 0, ok := false {
+divide :: (a: int, b: int) -> ok := false, quotient: int = 0 {
     if b == 0 return;
-    return a / b, true;                 // Also valid: return ok = true, quotient = a / b;
+    return true, a / b;                 // Also valid: return quotient = a / b, ok = true;
 }
 
 fast_double :: inline (x: int) -> int { return x + x; }   // Inlined at every call site.
@@ -224,16 +225,17 @@ demo_procedures :: () {
     rock := make_entity(.ROCK, "Boulder");
 
     pair := Entity.[ada, rock];
-    hit, found := find(pair, "Ada");
+    found, hit := find(pair, "Ada");
     assert(found && hit.position.y == 2.0);
+    assert(!find(pair, "Bob"));
 
     assert(total_health(ada, rock) == 200);
     assert(total_health(..pair) == 200);                // Spread an array into varargs.
-    // Large arguments pass by immutable reference automatically; use pointers to mutate.
+    // Jai may copy large arguments or pass them by reference. Use a pointer to mutate.
 
-    q, ok := divide(9, 3);
-    assert(q == 3 && ok);
-    q, ok = divide(1, 0);
+    ok, q := divide(9, 3);
+    assert(ok && q == 3);
+    ok, q = divide(1, 0);
     assert(q == 0 && !ok);                              // The defaults came back.
 
     d := inline fast_double(2);                         // inline/no_inline also work per call site.

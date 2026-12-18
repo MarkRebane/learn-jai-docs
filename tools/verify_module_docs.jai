@@ -126,7 +126,7 @@ check_module_list :: (documented: [] string) {
 
 // The committed table must list exactly the documented modules.
 check_readme :: (documented: [] string) {
-    lines, ok := read_lines(README_PATH);
+    ok, lines := read_lines(README_PATH);
     if !ok {
         fail(tprint("could not read %", README_PATH));
         return;
@@ -158,7 +158,7 @@ check_never_stub :: (documented: [] string) {
             fail(tprint("%.md missing, so it cannot be checked for a stub", name));
             continue;
         }
-        lines, ok := read_lines(doc_path(name));
+        ok, lines := read_lines(doc_path(name));
         if !ok {
             fail(tprint("could not read %.md", name));
             continue;
@@ -174,7 +174,7 @@ check_never_stub :: (documented: [] string) {
 check_contents :: (name: string) {
     path := doc_path(name);
 
-    lines, ok := read_lines(path);
+    ok, lines := read_lines(path);
     if !ok {
         fail(tprint("could not read %.md", name));
         return;
@@ -194,7 +194,7 @@ check_contents :: (name: string) {
 
 check_spot_checks :: () {
     for check: SPOT_CHECKS {
-        lines, ok := read_lines(doc_path(check.module));
+        ok, lines := read_lines(doc_path(check.module));
         if !ok {
             fail(tprint("could not read %.md", check.module));
             continue;

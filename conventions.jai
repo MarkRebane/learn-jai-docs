@@ -175,15 +175,14 @@ Parse_Result :: enum {
     NOT_A_NUMBER;
 }
 
-// Fallible: a value plus a reason enum. The caller checks the flag immediately.
-parse_count :: (text: string) -> value: int, result: Parse_Result {
-    if !text  return 0, .EMPTY;                     // Guard; truthiness of a string.
+parse_count :: (text: string) -> result: Parse_Result, value: int {
+    if !text  return .EMPTY, 0;
     n := 0;
     for text {
-        if it < #char "0" || it > #char "9"  return 0, .NOT_A_NUMBER;
+        if it < #char "0" || it > #char "9"  return .NOT_A_NUMBER, 0;
         n = n * 10 + (it - #char "0");
     }
-    return n, .OK;
+    return .OK, n;
 }
 
 captured_log: string;
@@ -192,12 +191,12 @@ capturing_logger :: (message: string, data: *void, info: Log_Info) {
 }
 
 demo_error_handling :: () {
-    value, result := parse_count("204");
+    result, value := parse_count("204");
     if result != .OK  assert(false);                // assert(false): unreachable here.
     assert(value == 204);
 
-    _, bad := parse_count("2x4");
-    assert(bad == .NOT_A_NUMBER);
+    assert(parse_count("2x4") == .NOT_A_NUMBER);
+    assert(parse_count("") == .EMPTY);
 
     // Capture the caller's diagnostic for a failed write.
     builder: String_Builder;
