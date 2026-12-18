@@ -177,10 +177,10 @@ sparse_set :: (s: *Sparse, index: int, value: s.T) {
 // A for_expansion makes for work on your type. The compiler supplies both scopes.
 // Bind it and it_index for the caller to rename, then insert the body in body_scope.
 for_expansion :: (s: Sparse, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
-    #assert !(flags & .REVERSE) "Sparse does not support reverse iteration.";
+    #assert(flags == 0) "Sparse supports forward iteration by value only.";
     for ok, slot: s.occupied {
         if !ok continue;
-        it       := s.values[slot];     // A pointer iterator would check flags & .POINTER.
+        it       := s.values[slot];
         it_index := slot;
         #scope_bind(iterators)(it, it_index);
         #insert,scope(body_scope) body;
@@ -189,6 +189,7 @@ for_expansion :: (s: Sparse, body: Code, flags: For_Flags, iterators: Scope, bod
 
 // Extra iterators get names; invoke with for :name.
 evens :: (s: Sparse, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    #assert(flags == 0) "evens supports forward iteration by value only.";
     for :for_expansion v, i: s {
         if v & 1 continue;
         it       := v;
