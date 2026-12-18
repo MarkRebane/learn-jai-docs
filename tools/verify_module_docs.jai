@@ -184,6 +184,7 @@ check_contents :: (name: string) {
     leaked := false;
     for lines {
         if begins_with(it, "```") fences += 1;
+        if contains(it, "-plug ") fail(tprint("%.md uses the obsolete -plug option", name));
         if !leaked && contains(it, MODULES_DIR) {
             leaked = true;
             fail(tprint("%.md leaks the install path %", name, MODULES_DIR));

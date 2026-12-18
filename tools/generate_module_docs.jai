@@ -13,7 +13,7 @@
       jai tools/generate_module_docs.jai - Basic Math     # several modules
       jai tools/generate_module_docs.jai - modules        # all modules
 
-  Adapted from /opt/jai/examples/module_info.jai.
+  Adapted from examples/module_info.jai in the Jai distribution.
  */
 
 #import "Basic";
@@ -475,6 +475,12 @@ finalize_module :: (doc: *Summary) {
         contents, ok := read_entire_file(doc.entry_file);
         if ok {
             harvest_header(doc, contents);
+            // Beta 0.3.003 still ships two headers with the retired plugin syntax.
+            for * line: doc.header_lines {
+                if begins_with(trim(line.*), "-plug ") line.* = replace(line.*, "-plug ", "+");
+                if trim(line.*) == "In order to work with the -plug option of Default_Metaprogram,"
+                    line.* = "To support the default metaprogram's `+ModuleName` syntax,";
+            }
             find_module_parameters(doc, contents);
         }
     }
