@@ -61,6 +61,15 @@ use `jai tools/check_jai_version.jai` to check the version independently.
 The driver runs the builds and module tools as separate processes,
 so changes to their syntax need not block inspection.
 
+## Upgrade another Jai project
+
+Copy [the upgrade-jai-project skill](skills/upgrade-jai-project/SKILL.md)
+to `.agents/skills/upgrade-jai-project/SKILL.md` in the consuming repository.
+For Claude Code, use `.claude/skills/upgrade-jai-project/SKILL.md`.
+Invoke `upgrade-jai-project` there with the target compiler version.
+It uses the matching Learn Jai Docs release as a reference
+and follows that project's build and test instructions.
+
 ## Build and run the examples
 
 1. Change to the repository root.
