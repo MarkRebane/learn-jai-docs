@@ -1,6 +1,8 @@
 # Jai Standard Library Modules
 
-Module list for Jai beta 0.3.003. Generate signatures in `modules/<version>-<os>/<Name>.md` with `jai tools/generate_module_docs.jai - modules`.
+Module list for Jai beta 0.3.003.
+Generate signatures in `modules/<version>-<os>/<Name>.md`
+with `jai tools/generate_module_docs.jai - modules`.
 
 | Module | What | When |
 |---|---|---|
