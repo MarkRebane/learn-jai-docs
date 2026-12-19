@@ -31,5 +31,13 @@ description: Update Learn Jai Docs examples, tools, module index, and release ta
    If any check still fails, report the gap and stop before committing.
 6. Review the diff and commit in logical groups.
    Keep examples with their documentation and exclude unrelated edits.
-   Run `jai tools/update_jai.jai - tag` on the final verified commit.
-   Report the local tag and commit.
+   Unless the user explicitly requests publication,
+   run `jai tools/update_jai.jai - tag` on the final verified commit.
+   Report the local tag and commit and stop.
+7. Only when the user explicitly requests publication,
+   run `jai tools/update_jai.jai - publish` from a clean `master`.
+   It reruns verification, tags locally, pushes `master` and the matching tag
+   atomically to `origin`, and checks both remote refs.
+   Report the confirmed remote tag and commit.
+   On failure, distinguish local tagging from confirmed publication.
+   Check the remote refs before retrying and never bypass the tag lease.

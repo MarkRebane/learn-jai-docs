@@ -69,6 +69,25 @@ Start with `jai tools/update_jai.jai - inspect` before editing the version.
 After verification and commits, `jai tools/update_jai.jai - tag`
 creates or replaces the matching local release tag.
 
+To publish from a clean `master`, run
+
+    jai tools/update_jai.jai - publish
+
+This requires Git write access to `origin`.
+The command checks for newer local or remote releases,
+reruns verification, and creates or updates the local tag.
+You can skip the separate `tag` step.
+It pushes `master` and only the matching tag together,
+then checks both on `origin`.
+If both already match, it skips the push.
+
+For same-version fixes, the published tag moves forward with `master`.
+The command refuses to replace a tag outside the verified commit's history
+or one that changed since the remote check.
+If the push fails, the local tag may already have moved.
+Check `origin` before retrying.
+You can still use GitHub Desktop for everyday branch pushes.
+
 For another project, copy the
 [upgrade-jai-project skill](skills/upgrade-jai-project/SKILL.md)
 to `.agents/skills/upgrade-jai-project/SKILL.md` in that repo.

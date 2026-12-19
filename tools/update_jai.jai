@@ -20,7 +20,7 @@ update :: () {
     set_build_options_dc({do_output=false});
     args := get_build_options().compile_time_command_line;
     if args.count != 1 {
-        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules|verify|tag");
+        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules|verify|tag|publish");
         return;
     }
 
@@ -35,8 +35,8 @@ update :: () {
         if !modules(version) compiler_report("Module update failed.");
     } else if args[0] == "verify" {
         if !verify() compiler_report("Verification failed.");
-    } else if args[0] == "tag" {
-        if !tag_release(version) compiler_report("Release tagging failed.");
+    } else if args[0] == "tag" || args[0] == "publish" {
+        if !tag_release(version, args[0] == "publish") compiler_report("Release command failed.");
     } else {
         compiler_report(tprint("Unknown command '%'.", args[0]));
     }
@@ -226,16 +226,11 @@ run_example :: (directory: string, name: string) -> bool {
     return true;
 }
 
-tag_release :: (version: Jai_Version) -> bool {
-    if older(version.required, version.installed) {
-        print("Update the README to match the compiler before tagging.\n");
-        return false;
-    }
-
+clean_checkout :: () -> bool {
     // Avoid tagging an enclosing repository when this checkout has no .git of its own.
     ok, prefix := command("git", "rev-parse", "--show-prefix");
     if !ok || trim(prefix) {
-        print("Run tag in a Learn Jai Docs checkout at its own Git root.\n");
+        print("Run this command at the Learn Jai Docs Git root.\n");
         return false;
     }
     clean, changes := command("git", "status", "--porcelain", "--untracked-files=normal");
@@ -244,24 +239,100 @@ tag_release :: (version: Jai_Version) -> bool {
         return false;
     }
 
-    listed, tags := command("git", "tag", "--list", "beta-*");
-    if !listed return false;
-    for line: split(tags, "\n") {
-        tag := trim(line);
-        if !begins_with(tag, "beta-") continue;
-        other, valid := parse_version(advance(tag, 5));
+    return true;
+}
+
+MASTER :: "refs/heads/master";
+BETA :: "refs/tags/beta-";
+
+// Both for-each-ref and ls-remote emit an object ID and a full ref name.
+release_refs :: (version: Jai_Version, remote: bool) -> bool, string, string {
+    ok: bool;
+    refs: string;
+    if remote {
+        ok, refs = command("git", "ls-remote", "--refs", "origin", MASTER, join(BETA, "*"));
+    } else {
+        ok, refs = command("git", "for-each-ref", "--format=%(objectname)%09%(refname)", MASTER, join(BETA, "*"));
+    }
+    if !ok return false, "", "";
+    master, target: string;
+    for line: split(refs, "\n") {
+        if !trim(line) continue;
+        found, oid, ref := split_from_left(trim(line), "\t");
+        if !found return false, "", "";
+        if ref == MASTER master = oid;
+        if !begins_with(ref, BETA) continue;
+        if ref == join(BETA, version.baseline) target = oid;
+        other, valid := parse_version(advance(ref, BETA.count));
         if valid && older(version.installed, other) {
-            print("Refusing to tag an older release. Found %.\n", tag);
+            print("Found newer release %.\n", ref);
+            return false, "", "";
+        }
+    }
+    return true, master, target;
+}
+
+tag_release :: (version: Jai_Version, publish: bool) -> bool {
+    if older(version.required, version.installed) {
+        print("Update the README to match the compiler before tagging.\n");
+        return false;
+    }
+    if !clean_checkout() return false;
+    listed, master, local_tag := release_refs(version, false);
+    if !listed return false;
+    tag := join("beta-", version.baseline);
+    ref := join("refs/tags/", tag);
+    resolved, output := command("git", "rev-parse", "--verify", "HEAD");
+    if !resolved return false;
+    head := trim(output);
+    old_master, old_tag: string;
+    if publish {
+        if !on_master() || master != head return false;
+        fetched, url := command("git", "remote", "get-url", "origin");
+        pushing, urls := command("git", "remote", "get-url", "--push", "--all", "origin");
+        if !fetched || !pushing || trim(url) != trim(urls) {
+            print("Expected one matching fetch and push URL for origin.\n");
+            return false;
+        }
+        listed, old_master, old_tag = release_refs(version, true);
+        if !listed return false;
+        for oid: string.[old_master, old_tag] {
+            if oid && !command("git", "merge-base", "--is-ancestor", oid, head) {
+                print("Fetch and review origin before publishing. Expected % in master history.\n", oid);
+                return false;
+            }
+        }
+        if !verify() || !clean_checkout() || !on_master() return false;
+        listed, master, local_tag = release_refs(version, false);
+        if !listed || master != head {
+            print("master changed during verification. Retry publish.\n");
             return false;
         }
     }
+    if local_tag != head && !command("git", "tag", "-f", tag, head) return false;
+    checked, target := command("git", "rev-parse", "--verify", ref);
+    if !checked || trim(target) != head return false;
+    print("Local tag % -> %\n", tag, head);
+    if !publish return true;
 
-    tag := join("beta-", version.baseline);
-    resolved, head := command("git", "rev-parse", "--verify", "HEAD");
-    if !resolved return false;
-    if !command("git", "tag", "-f", tag, trim(head)) return false;
-    checked, target := command("git", "rev-parse", "--verify", join("refs/tags/", tag));
-    if !checked || trim(target) != trim(head) return false;
-    print("Local tag % -> %\n", tag, trim(head));
+    // Pin both sources to the verified commit. Only the tag may be replaced.
+    if old_master != head || old_tag != head {
+        lease := join("--force-with-lease=", ref, ":", old_tag);
+        if !command("git", "push", "--atomic", "--no-follow-tags", lease, "origin",
+                    join(head, ":", MASTER), join(head, ":", ref)) return false;
+    }
+    confirmed, branch, published := release_refs(version, true);
+    if !confirmed || branch != head || published != head {
+        print("Could not confirm both refs on origin. Check origin before retrying.\n");
+        return false;
+    }
+    print("origin: master and % -> %\n", tag, head);
     return true;
+}
+
+on_master :: () -> bool {
+    ok, branch := command("git", "symbolic-ref", "HEAD");
+    if ok && trim(branch) == MASTER return true;
+    print("Check out master before publishing.\n");
+    return false;
 }
