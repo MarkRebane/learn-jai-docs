@@ -13,6 +13,11 @@ The latest verification used Windows.
 See the compiler's `README.txt` for platform prerequisites.
 On Windows, the native build needs the Windows SDK and Visual C++ libraries.
 
+Run `jai tools/check_jai_version.jai` to check the compiler on your `PATH`.
+It prints the version and installation directory.
+It fails if the compiler predates the version above
+or the requirement is missing or invalid.
+
 ## Build and run the examples
 
 1. Change to the repository root.

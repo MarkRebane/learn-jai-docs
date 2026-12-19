@@ -28,6 +28,7 @@ this project teaches the model in as little context as possible.
   The directory name gives the compiler version and host OS,
   e.g. `modules/beta-0.3.003-linux/`,
   because a different set of modules typechecks per platform.
+- `tools/check_jai_version.jai` <- Checks Jai against the README requirement.
 - `tools/generate_module_docs.jai` <- Generates `modules/<version>-<os>/*.md`,
   all modules or named ones.
 - `tools/verify_module_docs.jai` <- Checks `modules/` consistency;
