@@ -78,7 +78,7 @@ verify :: () {
         return;
     }
 
-    documented := documented_modules();
+    documented := documented_modules(DOCS_DIR);
 
     check_module_list(documented);
     check_readme(documented);
@@ -218,19 +218,6 @@ check_spot_checks :: () {
 
 doc_path :: (module_name: string) -> string {
     return tprint("%1%2.md", DOCS_DIR, module_name);
-}
-
-documented_modules :: () -> [] string {
-    names: [..] string;
-
-    visitor :: (info: *File_Visit_Info, names: *[..] string) {
-        if !ends_with(info.short_name, ".md") return;
-        array_add(names, path_strip_extension(copy_string(info.short_name)));
-    }
-
-    visit_files(dir_name=DOCS_DIR, recursive=false, user_data=*names, proc=visitor);
-    quick_sort(names, compare_strings);
-    return names;
 }
 
 // Symmetric difference of two sorted name lists. Reporting each difference by

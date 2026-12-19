@@ -1,13 +1,13 @@
 /*
   module_docs_common.jai
 
-  Shared by tools/generate_module_docs.jai and tools/verify_module_docs.jai.
-  Both must agree on where the standard library lives, what the output
+  Shared by the module generator, verifier and update driver.
+  They must agree on where the standard library lives, what the output
   directory is called, and which modules are importable; keeping that
   agreement in one file is the point of this file.
 
-  #load shares the module scope. Both tools import Basic, Compiler, File,
-  File_Utilities and String there.
+  #load shares the module scope. The tools import Basic, Compiler, File,
+  File_Utilities, Sort and String there.
 
   Paths here are always forward-slashed, including on Windows. Every path
   this toolchain handles comes from compiler_get_base_path, #filepath or
@@ -63,6 +63,19 @@ search_and_store_modules :: (modules: *[..] string) {
         visit_files=true,
         visit_directories=true
     );
+}
+
+documented_modules :: (directory: string) -> [] string {
+    names: [..] string;
+
+    visitor :: (info: *File_Visit_Info, names: *[..] string) {
+        if !ends_with(info.short_name, ".md") return;
+        array_add(names, path_strip_extension(copy_string(info.short_name)));
+    }
+
+    if !visit_files(directory, false, *names, visitor) compiler_report(tprint("Cannot read %", directory));
+    quick_sort(names, compare_strings);
+    return names;
 }
 
 strip_modules_prefix :: (path: string) -> string {
