@@ -9,14 +9,57 @@ The tools generate the standard library reference from your Jai installation.
 Use Jai **beta 0.3.003**
 with its matching `modules/` and `examples/wasm/` directories.
 Put `jai` on your `PATH`.
-The latest verification used Windows.
+The latest verification used Windows and Ubuntu Linux under WSL.
 See the compiler's `README.txt` for platform prerequisites.
 On Windows, the native build needs the Windows SDK and Visual C++ libraries.
 
-Run `jai tools/check_jai_version.jai` to check the compiler on your `PATH`.
-It prints the version and installation directory.
-It fails if the compiler predates the version above
-or the requirement is missing or invalid.
+## Verify a checkout
+
+Run these commands from the repository root with Git on your `PATH`.
+Use the same commands on Windows and Linux.
+On Linux, substitute `jai-linux` if that is the name of your compiler.
+
+    jai tools/update_jai.jai - modules
+    jai tools/update_jai.jai - verify
+
+Run `modules` once per compiler version and host,
+or whenever the generator or standard library changes.
+Run `verify` after edits.
+It builds debug and release, runs all four programs in each mode,
+checks both WASM headers, and builds and runs the three standalone examples.
+It also checks the module reference and runs `git diff --check HEAD`.
+The first failure stops verification and returns a nonzero status.
+
+## Update Learn Jai Docs for a compiler release
+
+The [update-jai skill](.agents/skills/update-jai/SKILL.md)
+guides the review between commands.
+Each command checks the README minimum and uses the invoking compiler
+for all child builds.
+
+1. Run `jai tools/update_jai.jai - inspect` before changing the requirement.
+   It reports the compiler, installation root, and README version.
+   It shows the changelog entries since that version
+   and locates the newest earlier module reference for this host.
+   Review affected examples, tools, and conventions.
+2. Run `jai tools/update_jai.jai - modules`.
+   It regenerates and verifies the module reference.
+   When a previous reference exists, it reports added and removed modules,
+   stub transitions, changed declarations, and procedure signature differences.
+   Update the module index and rerun the command if verification fails.
+3. Update the README requirement and run `jai tools/update_jai.jai - verify`.
+   Confirm the compiler matches the requirement exactly.
+   Commit the verified changes in logical groups.
+4. Run `jai tools/update_jai.jai - tag` from a clean checkout.
+   It creates or replaces only the matching local tag, e.g. `beta-0.3.003`,
+   and checks that it points to the final commit.
+   It refuses a version mismatch or a newer local release tag.
+   It never pushes.
+
+If a compiler change breaks the driver,
+use `jai tools/check_jai_version.jai` to check the version independently.
+The driver runs the builds and module tools as separate processes,
+so changes to their syntax need not block inspection.
 
 ## Build and run the examples
 
@@ -118,5 +161,5 @@ because they depend on the compiler version and host OS.
 - `wasm.jai` cross-compiles to WebAssembly.
 - `findings.md` holds 237 mined conventions,
   as unreviewed staging for `conventions.jai`.
-- `tools/` generates and verifies the module reference.
+- `tools/` checks compiler releases, examples, and the module reference.
 - `AGENTS.md` gives project instructions to coding agents.

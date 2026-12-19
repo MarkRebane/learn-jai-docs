@@ -28,24 +28,24 @@ this project teaches the model in as little context as possible.
   The directory name gives the compiler version and host OS,
   e.g. `modules/beta-0.3.003-linux/`,
   because a different set of modules typechecks per platform.
-- `tools/check_jai_version.jai` <- Checks Jai against the README requirement.
+- `tools/update_jai.jai` <- Release inspection, module comparison,
+  verification, and local tagging.
+  Keep it simple enough to run before updating examples for a new compiler.
+- `tools/check_jai_version.jai` <- Standalone compiler check.
+  It shares `tools/jai_version.jai` with the update driver.
 - `tools/generate_module_docs.jai` <- Generates `modules/<version>-<os>/*.md`,
   all modules or named ones.
 - `tools/verify_module_docs.jai` <- Checks `modules/` consistency;
   regenerates first on request.
-- `tools/module_docs_common.jai` <- Loaded by both tools:
+- `tools/module_docs_common.jai` <- Shared by the driver and module tools:
   standard library path, output directory name, module discovery.
 
 ## Verification
 
-Every example file must compile and pass its asserts.
-The module docs must pass `jai tools/verify_module_docs.jai`.
-Do both before you call a change done.
-
-- `jai build.jai && ./bin/language && ./bin/metaprogramming && ./bin/target && ./bin/conventions`
-
-README.md carries the rest:
-the WASM check, standalone compilation, and the module reference commands.
+Run `jai tools/update_jai.jai - verify` before calling a change done.
+Every example must compile and pass its asserts.
+The WASM headers and module docs must pass verification.
+See README.md for setup and individual checks.
 Change a command in README.md, not here.
 
 # Jai runtime
