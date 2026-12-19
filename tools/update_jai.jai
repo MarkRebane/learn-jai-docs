@@ -20,7 +20,7 @@ update :: () {
     set_build_options_dc({do_output=false});
     args := get_build_options().compile_time_command_line;
     if args.count != 1 {
-        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules|verify");
+        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules|verify|tag");
         return;
     }
 
@@ -35,6 +35,8 @@ update :: () {
         if !modules(version) compiler_report("Module update failed.");
     } else if args[0] == "verify" {
         if !verify() compiler_report("Verification failed.");
+    } else if args[0] == "tag" {
+        if !tag_release(version) compiler_report("Release tagging failed.");
     } else {
         compiler_report(tprint("Unknown command '%'.", args[0]));
     }
@@ -221,5 +223,45 @@ run_example :: (directory: string, name: string) -> bool {
         print("FAIL: % did not print '%: OK'.\n%", exe, name, output);
         return false;
     }
+    return true;
+}
+
+tag_release :: (version: Jai_Version) -> bool {
+    if older(version.required, version.installed) {
+        print("Update the README to match the compiler before tagging.\n");
+        return false;
+    }
+
+    // Avoid tagging an enclosing repository when this checkout has no .git of its own.
+    ok, prefix := command("git", "rev-parse", "--show-prefix");
+    if !ok || trim(prefix) {
+        print("Run tag in a Learn Jai Docs checkout at its own Git root.\n");
+        return false;
+    }
+    clean, changes := command("git", "status", "--porcelain", "--untracked-files=normal");
+    if !clean || changes {
+        print("Commit or set aside outstanding changes before tagging.\n%", changes);
+        return false;
+    }
+
+    listed, tags := command("git", "tag", "--list", "beta-*");
+    if !listed return false;
+    for line: split(tags, "\n") {
+        tag := trim(line);
+        if !begins_with(tag, "beta-") continue;
+        other, valid := parse_version(advance(tag, 5));
+        if valid && older(version.installed, other) {
+            print("Refusing to tag an older release. Found %.\n", tag);
+            return false;
+        }
+    }
+
+    tag := join("beta-", version.baseline);
+    resolved, head := command("git", "rev-parse", "--verify", "HEAD");
+    if !resolved return false;
+    if !command("git", "tag", "-f", tag, trim(head)) return false;
+    checked, target := command("git", "rev-parse", "--verify", join("refs/tags/", tag));
+    if !checked || trim(target) != trim(head) return false;
+    print("Local tag % -> %\n", tag, trim(head));
     return true;
 }
