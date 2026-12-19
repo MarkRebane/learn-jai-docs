@@ -20,7 +20,7 @@ update :: () {
     set_build_options_dc({do_output=false});
     args := get_build_options().compile_time_command_line;
     if args.count != 1 {
-        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules");
+        compiler_report("Usage: jai tools/update_jai.jai - inspect|modules|verify");
         return;
     }
 
@@ -33,6 +33,8 @@ update :: () {
         if !inspect(version) compiler_report("Could not inspect the compiler release.");
     } else if args[0] == "modules" {
         if !modules(version) compiler_report("Module update failed.");
+    } else if args[0] == "verify" {
+        if !verify() compiler_report("Verification failed.");
     } else {
         compiler_report(tprint("Unknown command '%'.", args[0]));
     }
@@ -164,4 +166,60 @@ read_api :: (path: string) -> Module_API {
     }
     api.declarations = builder_to_string(*builder);
     return api;
+}
+
+verify :: () -> bool {
+    if !build_and_run(false) return false;
+    if !build_and_run(true) return false;
+
+    // Keep the standalone compiler's default outputs out of the source tree.
+    directory := join(ROOT, ".build/update-jai/");
+    if !make_directory_if_it_does_not_exist(directory, recursive=true) return false;
+    for name: string.["language", "metaprogramming", "conventions"] {
+        source := join(directory, name, ".jai");
+        if !copy_file(join(ROOT, name, ".jai"), source) return false;
+        if !command(JAI, source) return false;
+        if !run_example(directory, name) return false;
+    }
+    print("Standalone examples: OK\n");
+
+    if !command(JAI, join(#filepath, "verify_module_docs.jai")) return false;
+    print("Module docs: OK (%)\n", DOCS_DIR_DISPLAY);
+    if !command("git", "diff", "--check", "HEAD", "--", ".") return false;
+    print("Git whitespace: OK\n");
+    return true;
+}
+
+build_and_run :: (release: bool) -> bool {
+    build := join(ROOT, "build.jai");
+    if release {
+        print("Building release...\n");
+        if !command(JAI, build, "-", "release") return false;
+    } else {
+        print("Building debug...\n");
+        if !command(JAI, build) return false;
+    }
+    for name: string.["language", "metaprogramming", "target", "conventions"] {
+        if !run_example(join(ROOT, "bin/"), name) return false;
+    }
+
+    wasm, ok := read_entire_file(join(ROOT, "bin/wasm/main.wasm"));
+    if !ok || wasm.count < 4 || wasm[0] != 0 || wasm[1] != 0x61 || wasm[2] != 0x73 || wasm[3] != 0x6d {
+        print("FAIL: expected 00 61 73 6d at the start of bin/wasm/main.wasm\n");
+        return false;
+    }
+    print("Four examples and WASM header: OK\n");
+    return true;
+}
+
+run_example :: (directory: string, name: string) -> bool {
+    exe := join(directory, name);
+    if OS == .WINDOWS exe = join(exe, ".exe");
+    ok, output := command(exe);
+    if !ok return false;
+    if !contains(output, join(name, ": OK")) {
+        print("FAIL: % did not print '%: OK'.\n%", exe, name, output);
+        return false;
+    }
+    return true;
 }
