@@ -34,15 +34,30 @@ If the baseline is unknown, say so and avoid claiming a complete release diff.
 
 Read the target installation's `CHANGELOG.txt` back to the project baseline,
 excluding the baseline itself.
-Use the matching Learn Jai Docs tag, e.g. `beta-0.3.003`.
-In a local checkout, inspect files without switching branches.
 
-    git -C <docs> show <target-tag>:README.md
-    git -C <docs> diff <old-tag> <target-tag> -- language.jai build.jai
-    git -C <docs> diff <old-tag> <target-tag> -- metaprogramming.jai wasm.jai
+Learn Jai Docs tags can move when the docs change for the same compiler.
+In the docs checkout, resolve each distinct baseline and target tag
+(e.g. `beta-0.3.003`) directly from upstream, even if it exists locally.
+Use the repository URL to avoid a fork's `origin` and local fetch mappings.
 
-Use the diffs when both tags exist.
-If the target tag is absent, check the docs README for a matching revision.
+    git -C <docs> fetch --no-tags --no-prune https://github.com/MarkRebane/learn-jai-docs.git refs/tags/<tag>
+    git -C <docs> rev-parse --verify "FETCH_HEAD^{commit}"
+
+Run the second command only if the fetch succeeded.
+Save the full commit ID before the next fetch replaces `FETCH_HEAD`.
+If upstream is unreachable, use a local tag only as an unverified fallback.
+Resolve it with `git -C <docs> rev-parse --verify "refs/tags/<tag>^{commit}"`
+and warn that the docs may be stale.
+If upstream lacks the target tag, look for a revision whose README matches
+the target compiler and identify it as a fallback.
+
+Inspect the saved commits without switching branches.
+Only compare revisions when both are available.
+
+    git -C <docs> show <target-commit>:README.md
+    git -C <docs> diff <baseline-commit> <target-commit> -- language.jai build.jai
+    git -C <docs> diff <baseline-commit> <target-commit> -- metaprogramming.jai wasm.jai
+
 Resolve gaps against the target compiler's bundled `how_to/` and `examples/`.
 Check imported APIs in its `modules/` directory.
 Generated Learn Jai Docs signatures are local to a compiler version and host.
@@ -59,4 +74,5 @@ Add focused regression checks for affected behavior.
 Run the project's own builds and tests with the selected compiler.
 Update version pins, CI, and documentation consistently.
 Report the baseline, target, behavioral changes, and verification gaps.
+Include each docs tag, the full commit ID used, and any fallback or missing revision.
 Leave Learn Jai Docs and its release tags untouched.
