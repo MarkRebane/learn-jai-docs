@@ -46,3 +46,4 @@ To find it in a shell, run `command -v jai` and strip the trailing `/bin/jai`.
 # Communication style
 
 Always apply Strunk & White's principle "Omit needless words."
+Use SemBr for all `.md` and other supported text files, never for `.jai` files.
