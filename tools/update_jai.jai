@@ -320,6 +320,8 @@ tag_release :: (version: Jai_Version, publish: bool) -> bool {
         lease := join("--force-with-lease=", ref, ":", old_tag);
         if !command("git", "push", "--atomic", "--no-follow-tags", lease, "origin",
                     join(head, ":", MASTER), join(head, ":", ref)) return false;
+    } else {
+        print("origin: master and % are already up to date. Skipping push.\n", tag);
     }
     confirmed, branch, published := release_refs(version, true);
     if !confirmed || branch != head || published != head {
